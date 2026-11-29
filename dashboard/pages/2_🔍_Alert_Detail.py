@@ -163,10 +163,11 @@ with col_left:
     if not scripts_disp:
         scripts_disp = "LATIN: 100.0%"
 
-    if score_res.advisory_context_type == "institutional_advisory":
+    adv_type = getattr(score_res, "advisory_context_type", None)
+    if adv_type == "institutional_advisory":
         adv_badge = "🛡️ Confirmed Institutional Advisory (Score Suppressed)"
         badge_color = "#10B981"
-    elif score_res.advisory_context_type == "mixed_solicitation":
+    elif adv_type == "mixed_solicitation":
         adv_badge = "⚠️ Advisory Quoted with Trade Solicitation (Not Suppressed)"
         badge_color = "#EF4444"
     elif getattr(multi_res, "is_awareness_or_negation", False):
@@ -211,7 +212,11 @@ with col_left:
             ival = i.get("normalized_value", i.get("raw_value", ""))
             
             # Formulate validation badge
-            if itype == "UPI":
+            if "QR" in itype:
+                badge = "Decoded Visual QR Payment"
+            elif "OCR" in itype:
+                badge = "Visual OCR Evasion Extraction"
+            elif itype == "UPI":
                 badge = "Verified NPCI Handle"
             elif itype == "Phone":
                 badge = "Indian +91 Telecom Format"
@@ -231,6 +236,56 @@ with col_left:
         st.dataframe(pd.DataFrame(ident_rows), use_container_width=True, hide_index=True)
     else:
         st.info("No specific payment or communication identifiers extracted from this post text.")
+
+    # Visual Payment & Image Forensics (QR + OCR)
+    media_path = alert.get("media_path") or alert.get("image_path")
+    vf_data = None
+    if media_path and Path(str(media_path)).exists():
+        try:
+            from visual_forensics import analyze_image
+            vf_data = analyze_image(str(media_path))
+        except Exception:
+            pass
+
+    st.markdown("#### 📸 Visual Payment & Image Forensics (QR + OCR)")
+    if vf_data and (vf_data.get("qr_codes") or vf_data.get("ocr_text") or vf_data.get("identifiers", {}).get("upi_ids")):
+        qrs = vf_data.get("qr_codes", [])
+        ocr_text = vf_data.get("ocr_text", "")
+        vis_ids = vf_data.get("identifiers", {})
+
+        st.markdown(f"""
+        <div class="intel-card" style="padding:12px 16px; margin-bottom:12px; background:rgba(245, 158, 11, 0.08); border:1px solid rgba(245, 158, 11, 0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="color:#FBBF24; font-size:13px;">📸 Visual Evidence Seizure Dossier</b>
+                <span class="badge-pill" style="background:#F59E0B; color:#000; font-weight:700;">VISUAL FORENSICS VERIFIED</span>
+            </div>
+            <div style="font-size:12px; color:#E2E8F0; line-height:1.6;">
+                <b>Decoded QR Codes:</b> {len(qrs)} detected<br>
+                <b>OCR Extracted Text Characters:</b> {len(ocr_text)} chars<br>
+                <b>Visual UPI Identifiers:</b> {', '.join(vis_ids.get('upi_ids', [])) or 'None'}<br>
+                <b>Visual Phone Numbers:</b> {', '.join(vis_ids.get('phone_numbers', [])) or 'None'}<br>
+                <b>Visual Telegram Handles:</b> {', '.join(vis_ids.get('telegram_handles', [])) or 'None'}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if qrs:
+            for idx, q in enumerate(qrs, 1):
+                upi_d = q.get("upi_details", {})
+                pa = upi_d.get("upi_id", "N/A")
+                pn = upi_d.get("payee_name", "N/A")
+                st.markdown(f"""
+                <div style="padding:10px 14px; background:rgba(0,0,0,0.3); border-left:3px solid #F59E0B; margin-bottom:8px; border-radius:4px;">
+                    <span style="color:#FBBF24; font-weight:700;">Decoded UPI QR #{idx}:</span> <code style="color:#FFF;">{pa}</code> (Payee: <b>{pn}</b>)<br>
+                    <span style="font-size:11px; color:#64748B; font-family:monospace;">Raw URI: {html.escape(q.get('payload', ''))}</span>
+                </div>
+                """, unsafe_allow_html=True)
+
+        if ocr_text:
+            with st.expander("📸 Decoded OCR Image Text Preview", expanded=False):
+                st.code(ocr_text, language="text")
+    else:
+        st.info("No visual image attachments or QR payment codes linked to this post record.")
 
     # Financial Signal Extraction (R3)
     fin_res = fin_detector.detect(alert.get("raw_text") or "")
@@ -376,7 +431,7 @@ with col_right:
             chain_head_hash=chain_head_hash,
         )
 
-        dcol1, dcol2 = st.columns([1, 1])
+        dcol1, dcol2, dcol3 = st.columns([1, 1, 1])
         with dcol1:
             st.download_button(
                 label="📥 Export Section 63 BSA PDF",
@@ -387,6 +442,26 @@ with col_right:
                 help="Evidence package to support a Section 63 BSA certificate. Not legal advice."
             )
         with dcol2:
+            from dossier_generator import generate_case_dossier
+            try:
+                # Augment alert with identifiers if missing in dict
+                dossier_alert = dict(alert)
+                if not dossier_alert.get("identifiers"):
+                    dossier_alert["identifiers"] = idents
+                dossier_pdf_path = generate_case_dossier(dossier_alert)
+                with open(dossier_pdf_path, "rb") as f_doss:
+                    dossier_bytes = f_doss.read()
+                st.download_button(
+                    label="📑 Export Bank Freeze Dossier (PDF)",
+                    data=dossier_bytes,
+                    file_name=f"{alert['alert_id']}_Forensic_Freeze_Dossier.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    help="2-Page Forensic Case Dossier & Statutory Bank Freeze Notice (Sec 94 BNSS & Sec 63 BSA 2023)."
+                )
+            except Exception as e_doss:
+                st.caption(f"Freeze dossier unavailable: {e_doss}")
+        with dcol3:
             # Export JSON-LD Forensic Seal Dossier
             seal_dossier = {
                 "alert_id": alert["alert_id"],

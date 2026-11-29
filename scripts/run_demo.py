@@ -83,7 +83,7 @@ def main():
     print(f"      ✅ Intelligence Engine started (PID: {dashboard_proc.pid})")
 
     # 4. Check & Spawn Unified Web Panel on http://127.0.0.1:8765
-    print("\n[4/5] 🌐 Starting Unified OSINT Web Panel on http://127.0.0.1:8765 ...")
+    print("\n[4/6] 🌐 Starting Unified OSINT Web Panel on http://127.0.0.1:8765 ...")
     panel_proc = None
     import socket
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -102,8 +102,37 @@ def main():
     else:
         print("      ✅ Unified Web Panel is already active on port 8765.")
 
-    # 5. Open Unified Browser App
-    print("\n[5/5] 🚀 Opening Unified Application in Browser at http://127.0.0.1:8765 ...")
+    # 5. Check & Spawn Upstream Instagram Monitor Daemon on http://127.0.0.1:8000
+    print("\n[5/6] 📸 Starting Upstream Instagram Monitor Daemon on http://127.0.0.1:8000 ...")
+    insta_proc = None
+    s_insta = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    is_port_8000_open = False
+    try:
+        s_insta.connect(("127.0.0.1", 8000))
+        is_port_8000_open = True
+        s_insta.close()
+    except Exception:
+        pass
+
+    if not is_port_8000_open:
+        insta_script = PROJECT_ROOT / "integrations" / "instagram_monitor" / "instagram_monitor.py"
+        if insta_script.exists():
+            insta_cmd = [
+                sys.executable,
+                str(insta_script),
+                "--web-dashboard",
+                "--web-dashboard-port=8000",
+                "--no-color"
+            ]
+            insta_proc = subprocess.Popen(insta_cmd, cwd=str(PROJECT_ROOT))
+            print(f"      ✅ Instagram Monitor daemon started (PID: {insta_proc.pid})")
+        else:
+            print("      ⚠️ Instagram Monitor submodule not found at integrations/instagram_monitor.")
+    else:
+        print("      ✅ Instagram Monitor daemon is already active on port 8000.")
+
+    # 6. Open Unified Browser App
+    print("\n[6/6] 🚀 Opening Unified Application in Browser at http://127.0.0.1:8765 ...")
     time.sleep(2.5)
     webbrowser.open("http://127.0.0.1:8765")
 
@@ -119,6 +148,8 @@ def main():
             dashboard_proc.terminate()
             if panel_proc:
                 panel_proc.terminate()
+            if insta_proc:
+                insta_proc.terminate()
         except Exception:
             pass
         print("[telegram-osint-monitor-08] Demo shutdown complete.")

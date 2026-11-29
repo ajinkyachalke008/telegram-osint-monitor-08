@@ -14,6 +14,7 @@ import pandas as pd
 from core.db import Database
 from core.models import now_utc_iso
 from core.multilingual import detect_language_and_script
+from geo_mapper import extract_locations
 from dashboard.provenance_banner import render_provenance_banner
 from dashboard.demo_sidebar import render_demo_maintenance_sidebar
 from dashboard.theme import inject_theme
@@ -39,7 +40,7 @@ st.sidebar.markdown("""
 """, unsafe_allow_html=True)
 
 risk_filter = st.sidebar.multiselect(
-    "Risk Level", ["High", "Medium", "Low"], default=["High", "Medium"]
+    "Risk Level", ["CRITICAL", "High", "Medium", "Low"], default=["CRITICAL", "High", "Medium"]
 )
 status_filter = st.sidebar.selectbox(
     "Workflow Status", ["All", "new", "reviewing", "confirmed", "false_positive"], index=0
@@ -60,7 +61,7 @@ def render_live_feed(r_filter, s_filter, c_filter):
     with db.get_connection() as conn:
         query = """
         SELECT a.*, p.channel_id, p.platform, p.message_id, p.timestamp_utc, p.raw_text, p.normalized_text, p.ingestion_source,
-               e.evidence_id, e.current_hash, e.block_height
+               p.media_path, e.evidence_id, e.current_hash, e.block_height
         FROM alerts a
         JOIN posts p ON a.post_uid = p.post_uid
         LEFT JOIN evidence e ON a.post_uid = e.post_uid
@@ -135,19 +136,39 @@ def render_live_feed(r_filter, s_filter, c_filter):
         st.markdown(f"<span style='color:#94A3B8; font-size:13px;'>Showing <b>{len(alerts)}</b> raw detections grouped into <b>{len(grouped_cards)}</b> cross-channel campaigns.</span>", unsafe_allow_html=True)
     with col_meta2:
         if alerts:
-            df_export = pd.DataFrame([{
-                "alert_id": a["alert_id"],
-                "channel": a["channel_id"],
-                "platform": a["platform"],
-                "category": a["category"],
-                "risk_level": a["risk_level"],
-                "status": a["status"],
-                "timestamp": a["timestamp_utc"],
-                "text": a["raw_text"],
-                "evidence_hash": a.get("current_hash")
-            } for a in alerts])
-            csv_data = df_export.to_csv(index=False).encode("utf-8")
-            st.download_button("📥 Export Alerts (CSV)", csv_data, "threat_alerts.csv", "text/csv", use_container_width=True)
+            top_btn_c1, top_btn_c2 = st.columns([1, 1.2])
+            with top_btn_c1:
+                df_export = pd.DataFrame([{
+                    "alert_id": a["alert_id"],
+                    "channel": a["channel_id"],
+                    "platform": a["platform"],
+                    "category": a["category"],
+                    "risk_level": a["risk_level"],
+                    "status": a["status"],
+                    "timestamp": a["timestamp_utc"],
+                    "text": a["raw_text"],
+                    "evidence_hash": a.get("current_hash")
+                } for a in alerts])
+                csv_data = df_export.to_csv(index=False).encode("utf-8")
+                st.download_button("📥 Alerts (CSV)", csv_data, "threat_alerts.csv", "text/csv", use_container_width=True)
+            with top_btn_c2:
+                from dossier_generator import generate_case_dossier
+                crit_alerts = [a for a in alerts if a.get("risk_level") in ("CRITICAL", "High")]
+                target_crit = crit_alerts[0] if crit_alerts else alerts[0]
+                try:
+                    crit_pdf = generate_case_dossier(target_crit)
+                    with open(crit_pdf, "rb") as fc:
+                        crit_bytes = fc.read()
+                    st.download_button(
+                        "📑 Latest Critical Dossier",
+                        crit_bytes,
+                        file_name=f"{target_crit['alert_id']}_Critical_Dossier.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                        type="primary"
+                    )
+                except Exception as err:
+                    st.caption(f"Dossier: {err}")
 
     st.divider()
 
@@ -157,8 +178,9 @@ def render_live_feed(r_filter, s_filter, c_filter):
 
     for card in grouped_cards:
         alert = card["primary"]
-        card_class = "threat-card-high" if alert["risk_level"] == "High" else "threat-card-med" if alert["risk_level"] == "Medium" else "threat-card-low"
-        risk_color = "#FF3366" if alert["risk_level"] == "High" else "#FFAA00" if alert["risk_level"] == "Medium" else "#00ADB5"
+        is_crit = alert["risk_level"] in ("High", "CRITICAL")
+        card_class = "threat-card-high" if is_crit else ("threat-card-med" if alert["risk_level"] == "Medium" else "threat-card-low")
+        risk_color = "#FF3366" if is_crit else ("#FFAA00" if alert["risk_level"] == "Medium" else "#00ADB5")
         post_uid = alert["post_uid"]
         other_channels = [ch for ch in card["channels"] if ch != alert["channel_id"]]
 
@@ -172,6 +194,53 @@ def render_live_feed(r_filter, s_filter, c_filter):
         lang_display = "HI-LATN" if lang_code == "HI_LATN" else lang_code
         lang_color = "#38BDF8" if lang_code == "EN" else ("#F59E0B" if lang_code == "HI" else ("#10B981" if lang_code == "HI_LATN" else "#A855F7"))
         lang_badge = f'<span style="background-color:rgba(255,255,255,0.06); color:{lang_color}; border:1px solid {lang_color}; padding:2px 7px; border-radius:4px; font-weight:700; font-size:11px; margin-right:6px;">[{lang_display}]</span>'
+
+        # Check for Visual Payment & Image Forensics findings
+        vf_badge = ""
+        ocr_details = ""
+        media_p = alert.get("media_path") or alert.get("image_path")
+        
+        qr_ident = next((i for i in idents if "QR" in i.get("type", "")), None)
+        ocr_idents = [i for i in idents if "OCR" in i.get("type", "")]
+        
+        vf_result = None
+        if media_p and Path(str(media_p)).exists():
+            try:
+                from visual_forensics import analyze_image
+                vf_result = analyze_image(str(media_p))
+            except Exception:
+                pass
+                
+        if qr_ident or (vf_result and vf_result.get("qr_codes")):
+            qr_val = ""
+            payee = ""
+            if vf_result and vf_result.get("qr_codes"):
+                q0 = vf_result["qr_codes"][0]
+                qr_val = q0.get("upi_details", {}).get("upi_id") or q0.get("payload")
+                payee = q0.get("upi_details", {}).get("payee_name", "")
+            elif qr_ident:
+                qr_val = qr_ident["normalized_value"]
+            
+            p_display = f" • Payee: {payee}" if payee else ""
+            vf_badge = f'<span style="background-color:rgba(245, 158, 11, 0.2); color:#FBBF24; border:1px solid #F59E0B; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; margin-left:6px;">📸 VISUAL FORENSICS: Decoded UPI: {html.escape(str(qr_val))}{html.escape(str(p_display))}</span>'
+        elif ocr_idents or (vf_result and (vf_result.get("ocr_text") or vf_result.get("identifiers", {}).get("phone_numbers"))):
+            vf_badge = '<span style="background-color:rgba(245, 158, 11, 0.15); color:#FBBF24; border:1px solid rgba(245, 158, 11, 0.5); padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; margin-left:6px;">📸 VISUAL FORENSICS: OCR Evasion Detected</span>'
+
+        ocr_txt = ""
+        if vf_result and vf_result.get("ocr_text"):
+            ocr_txt = vf_result["ocr_text"]
+        elif "[VISUAL FORENSICS OCR]:" in (alert.get("raw_text") or ""):
+            ocr_txt = alert["raw_text"].split("[VISUAL FORENSICS OCR]:")[-1].strip()
+        elif "[OCR]:" in (alert.get("raw_text") or ""):
+            ocr_txt = alert["raw_text"].split("[OCR]:")[-1].strip()
+            
+        if ocr_txt:
+            ocr_details = f'''
+            <details style="margin-top:8px; font-size:12px; color:#94A3B8; background:rgba(15,23,42,0.6); padding:6px 10px; border-radius:4px; border-left:3px solid #F59E0B;">
+                <summary style="cursor:pointer; color:#FBBF24; font-weight:600;">📸 Decoded Image OCR Text Preview</summary>
+                <div style="margin-top:6px; color:#E2E8F0; font-family:'JetBrains Mono',monospace; white-space:pre-wrap;">{html.escape(ocr_txt)}</div>
+            </details>
+            '''
 
         with st.container():
             cross_badge = ""
@@ -197,32 +266,62 @@ def render_live_feed(r_filter, s_filter, c_filter):
                 </div>
                 """
 
-            st.markdown(f"""
-            <div class="{card_class}">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                    <div>
-                        <span style="font-weight:700; color:#F8FAFC; font-size:13.5px;">📢 {html.escape(str(alert['channel_id']))}</span>
-                        <span style="color:#64748B; font-size:12px; margin: 0 4px;">&bull;</span>
-                        <span style="color:#94A3B8; font-size:12px;">{html.escape(str(alert['platform']))}</span>
-                        <span style="color:#64748B; font-size:12px; margin: 0 4px;">&bull;</span>
-                        <span style="color:#64748B; font-size:12px; font-family:'JetBrains Mono',monospace;">{alert['timestamp_utc']}</span>
-                        {cross_badge}
-                    </div>
-                    <div>
-                        {lang_badge}
-                        <span class="badge-pill badge-source">{alert['ingestion_source']}</span>
-                        <span style="background-color:rgba({255 if alert['risk_level']=='High' else 255 if alert['risk_level']=='Medium' else 0}, {51 if alert['risk_level']=='High' else 170 if alert['risk_level']=='Medium' else 173}, {102 if alert['risk_level']=='High' else 0 if alert['risk_level']=='Medium' else 181}, 0.16); color:{risk_color}; border:1px solid {risk_color}; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; letter-spacing:0.04em;">
-                            [{alert['risk_level'].upper()}]
-                        </span>
-                    </div>
-                </div>
-                <div style="margin-top:10px; font-size:14px; color:#E2E8F0; line-height:1.45; background-color:rgba(0,0,0,0.22); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.04);">
-                    {html.escape(alert.get('raw_text') or '')}
-                </div>
-                {ident_block}
-                {ev_html}
-            </div>
-            """, unsafe_allow_html=True)
+            # Visual forensics badge
+            vf_badge = ""
+            if has_vf:
+                vf_badge = '<span style="background:rgba(0,229,255,0.18); color:#00E5FF; border:1px solid #00E5FF; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; margin-right:4px;">🖼️ VISUAL FORENSICS</span>'
+
+            # Audio forensics badge & details
+            raw_t = alert.get("raw_text") or ""
+            audio_transcript = alert.get("audio_transcript") or ""
+            if not audio_transcript and ("[Audio]:" in raw_t or "[audio]:" in raw_t):
+                audio_transcript = raw_t.split("[Audio]:" if "[Audio]:" in raw_t else "[audio]:")[1].strip()
+
+            audio_badge = ""
+            audio_details = ""
+            if audio_transcript:
+                audio_badge = '<span style="background:rgba(16,185,129,0.18); color:#34D399; border:1px solid #10B981; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; margin-right:4px;">🎙️ WHISPER AUDIO</span>'
+                audio_details = f'<div style="margin-top:8px; font-size:12.5px; color:#34D399; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:6px; padding:6px 10px;"><b>🎙️ Spoken Audio (faster-whisper AI):</b> “{html.escape(audio_transcript[:180])}”</div>'
+
+            # Locations extraction
+            locs = extract_locations(raw_t + " " + audio_transcript)
+            loc_pills = ""
+            if locs:
+                pills_html = " ".join([f'<span style="background:#1E293B; color:#38BDF8; border:1px solid #0284C7; font-size:11px; padding:2px 6px; border-radius:4px; margin-right:4px;">📍 {html.escape(l["name"])}</span>' for l in locs[:4]])
+                loc_pills = f'<div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px;">{pills_html}</div>'
+
+            card_html = (
+                f'<div class="{card_class}">'
+                f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">'
+                f'<div>'
+                f'<span style="font-weight:700; color:#F8FAFC; font-size:13.5px;">📢 {html.escape(str(alert["channel_id"]))}</span>'
+                f'<span style="color:#64748B; font-size:12px; margin: 0 4px;">&bull;</span>'
+                f'<span style="color:#94A3B8; font-size:12px;">{html.escape(str(alert["platform"]))}</span>'
+                f'<span style="color:#64748B; font-size:12px; margin: 0 4px;">&bull;</span>'
+                f'<span style="color:#64748B; font-size:12px; font-family:\'JetBrains Mono\',monospace;">{alert["timestamp_utc"]}</span>'
+                f'{cross_badge}'
+                f'</div>'
+                f'<div>'
+                f'{lang_badge}'
+                f'{vf_badge}'
+                f'{audio_badge}'
+                f'<span class="badge-pill badge-source">{alert["ingestion_source"]}</span>'
+                f'<span style="background-color:rgba({255 if is_crit else 255 if alert["risk_level"]=="Medium" else 0}, {51 if is_crit else 170 if alert["risk_level"]=="Medium" else 173}, {102 if is_crit else 0 if alert["risk_level"]=="Medium" else 181}, 0.16); color:{risk_color}; border:1px solid {risk_color}; padding:2px 8px; border-radius:4px; font-weight:700; font-size:11px; letter-spacing:0.04em;">'
+                f'[{alert["risk_level"].upper()}]'
+                f'</span>'
+                f'</div>'
+                f'</div>'
+                f'<div style="margin-top:10px; font-size:14px; color:#E2E8F0; line-height:1.45; background-color:rgba(0,0,0,0.22); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.04);">'
+                f'{html.escape(alert.get("raw_text") or "")}'
+                f'</div>'
+                f'{audio_details}'
+                f'{loc_pills}'
+                f'{ident_block}'
+                f'{ocr_details}'
+                f'{ev_html}'
+                f'</div>'
+            )
+            st.markdown(card_html, unsafe_allow_html=True)
 
             # Triage action toolbar
             btn_col1, btn_col2, btn_col3 = st.columns([1, 1, 2])
@@ -255,6 +354,23 @@ def render_live_feed(r_filter, s_filter, c_filter):
                     db.update_alert_status(alert["alert_id"], alert.get("status", "new"), notes=notes_input)
                     st.toast(f"Notes saved for alert {alert['alert_id']}", icon="💾")
                     st.rerun()
+
+            with btn_col3:
+                from dossier_generator import generate_case_dossier
+                try:
+                    pdf_file = generate_case_dossier(alert)
+                    with open(pdf_file, "rb") as f_pdf:
+                        card_pdf_bytes = f_pdf.read()
+                    st.download_button(
+                        label="📑 Export Case Dossier (PDF)",
+                        data=card_pdf_bytes,
+                        file_name=f"{alert['alert_id']}_Forensic_Dossier.pdf",
+                        mime="application/pdf",
+                        key=f"dossier_btn_{alert['alert_id']}",
+                        use_container_width=True
+                    )
+                except Exception as err:
+                    st.caption(f"Dossier unavailable: {err}")
 
 
 render_live_feed(risk_filter, status_filter, category_filter)
