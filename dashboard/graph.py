@@ -24,11 +24,16 @@ from core.db import Database
 NODE_COLORS = {
     "Channel": "#00ADB5",           # Teal
     "UPI": "#FFD369",               # Gold / Yellow
+    "UPI (QR)": "#F59E0B",          # Amber / QR Decoded Highlight
+    "UPI (OCR)": "#FBBF24",         # Warm Gold
     "Phone": "#FF5722",             # Deep Orange
+    "Phone (OCR)": "#FB923C",       # Light Orange
     "Crypto (ETH/EVM)": "#9C27B0",  # Purple
     "Crypto (BTC)": "#F7931A",      # Bitcoin Orange
     "Crypto (TRX/TRC20)": "#E91E63",# Deep Pink / Tron
+    "Crypto (OCR)": "#C084FC",      # Lavender
     "Username": "#3B82F6",          # Vibrant Blue
+    "Username (OCR)": "#60A5FA",    # Sky Blue
     "IFSC": "#10B981",              # Emerald Green
     "Location": "#8BC34A",          # Light Green
     "Post": "#475569",              # Slate Grey
@@ -119,6 +124,78 @@ def build_entity_graph(posts: List[Dict[str, Any]]) -> nx.Graph:
 
             # Edge Post -> Identifier
             G.add_edge(post_id, node_id, relation="identifies")
+
+        # Process Visual Payment & Image Forensics Nodes (QR + OCR)
+        vf = post.get("visual_forensics") or (post.get("evidence", {}).get("media", {}).get("visual_forensics") if isinstance(post.get("evidence"), dict) else None)
+        if vf:
+            # 1. QR Decoded UPI & Payee Nodes
+            for qr in vf.get("qr_codes", []):
+                upi_det = qr.get("upi_details", {})
+                u_val = upi_det.get("upi_id")
+                if u_val:
+                    u_node_id = f"id_{u_val}"
+                    pn = upi_det.get("payee_name", "")
+                    u_label = f"QR: {u_val} ({pn})" if pn else f"QR: {u_val}"
+                    if u_val not in identifier_channels:
+                        identifier_channels[u_val] = set()
+                    identifier_channels[u_val].add(channel)
+
+                    if not G.has_node(u_node_id):
+                        G.add_node(
+                            u_node_id,
+                            node_type="UPI (QR)",
+                            label=u_label,
+                            value=u_val,
+                            payee_name=pn,
+                            size=18,
+                            color=NODE_COLORS["UPI (QR)"],
+                            channel_count=1,
+                            channels=[channel],
+                            qr_payload=qr.get("payload", "")
+                        )
+                    else:
+                        G.nodes[u_node_id]["channel_count"] = len(identifier_channels[u_val])
+                        G.nodes[u_node_id]["channels"] = sorted(list(identifier_channels[u_val]))
+                    G.add_edge(post_id, u_node_id, relation="decodes_qr_payment")
+
+            # 2. OCR-extracted visual identifiers
+            vis_ids = vf.get("identifiers", {})
+            for phone in vis_ids.get("phone_numbers", []):
+                p_node = f"id_{phone}"
+                if phone not in identifier_channels:
+                    identifier_channels[phone] = set()
+                identifier_channels[phone].add(channel)
+                if not G.has_node(p_node):
+                    G.add_node(
+                        p_node,
+                        node_type="Phone (OCR)",
+                        label=f"[OCR] {phone}",
+                        value=phone,
+                        size=15,
+                        color=NODE_COLORS["Phone (OCR)"],
+                        channel_count=1,
+                        channels=[channel]
+                    )
+                G.add_edge(post_id, p_node, relation="ocr_evasion_detected")
+
+            for h in vis_ids.get("telegram_handles", []):
+                h_val = f"@{h.lstrip('@')}"
+                h_node = f"id_{h_val}"
+                if h_val not in identifier_channels:
+                    identifier_channels[h_val] = set()
+                identifier_channels[h_val].add(channel)
+                if not G.has_node(h_node):
+                    G.add_node(
+                        h_node,
+                        node_type="Username (OCR)",
+                        label=f"[OCR] {h_val}",
+                        value=h_val,
+                        size=15,
+                        color=NODE_COLORS["Username (OCR)"],
+                        channel_count=1,
+                        channels=[channel]
+                    )
+                G.add_edge(post_id, h_node, relation="ocr_evasion_detected")
 
     # Mark Cross-Channel Identifiers (appearing in 2+ channels)
     for val, chans in identifier_channels.items():

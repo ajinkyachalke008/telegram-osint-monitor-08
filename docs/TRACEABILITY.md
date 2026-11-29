@@ -137,8 +137,8 @@ Per strict forensic standards and audit integrity requirements, all features, en
 
 <!-- EVIDENCE_PROOF_START -->
 ### Verified Cryptographic Evidence Chain (Programmatically Synced from `docs/evidence_proof.json`)
-- **Total Blocks Verified:** `43`
-- **Genesis Block (#1) SHA-256 Hash:** `0182e38f75429c119ee1902d922f83da0b0c6f6bc66f880c56375086c486d9d9`
-- **Chain Head Block (#43) SHA-256 Hash:** `30174999701273b05f9a0d3277b2c6d99d85045c7cf09c65d479af371cf07ad8`
-- **Verification Integrity:** 100% Cryptographic Match across all `43` blocks.
+- **Total Blocks Verified:** `30`
+- **Genesis Block (#1) SHA-256 Hash:** `cb34a9a757057f16e1fa103970ce1b7a1efecfe7a683940d2d0cf7bdbe0f10f0`
+- **Chain Head Block (#30) SHA-256 Hash:** `ba8de1240c9fab4d21fd14b80261eab11484feebb57ce89b7cf7b3282c602c62`
+- **Verification Integrity:** 100% Cryptographic Match across all `30` blocks.
 <!-- EVIDENCE_PROOF_END -->

@@ -19,9 +19,11 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit.components.v1 as components
 
 from core.db import Database
 from addons.extractors import extract_locations, INDIAN_GAZETTEER
+from geo_mapper import build_hotspot_map
 from dashboard.provenance_banner import render_provenance_banner
 from dashboard.theme import inject_theme
 
@@ -64,8 +66,13 @@ HUB_COLOR_MAP = {
 @st.cache_data(ttl=300, show_spinner=False)
 def load_participant_social_locations() -> List[Dict[str, Any]]:
     """Loads social media post locations from PS02 demo dataset archive."""
-    zip_path = Path("data/participant_input/PS02_demo_data-20261127T071007Z-1-001.zip")
-    if not zip_path.exists():
+    candidate_zips = [
+        Path("data/participant_input/PS02_demo_data.zip"),
+        Path("data/participant_input/PS02_demo_data-20261127T071007Z-1-001.zip"),
+        Path("data/participant/PS02_demo_data.zip"),
+    ]
+    zip_path = next((p for p in candidate_zips if p.exists()), None)
+    if not zip_path:
         return []
     try:
         records = []
@@ -245,6 +252,39 @@ with k4:
     st.metric("High-Risk Cyber Hotspots", f"{hotspot_count} Hotspots", delta="Mewat Triangle Active", delta_color="inverse")
 
 st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+
+# ----------------- FOLIUM DARK-MATTER & HOTSPOT ENGINE (PS02) -----------------
+st.markdown("""
+<div style="background:#0F172A; border:1px solid #0284C7; border-radius:6px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    <span style="color:#38BDF8; font-size:13.5px; font-weight:700;">
+        🌐 Interactive Folium Dark-Matter &amp; Hotspot Map &bull; 100% Offline Gazetteer (Jaipur, Mewat, Metros)
+    </span>
+    <span style="background:rgba(56,189,248,0.15); color:#38BDF8; font-size:11px; padding:2px 8px; border-radius:4px; font-weight:700;">
+        MarkerCluster &bull; Threat HeatMap
+    </span>
+</div>
+""", unsafe_allow_html=True)
+
+with db.get_connection() as conn:
+    db_alerts = conn.execute("""
+        SELECT a.alert_id as case_id, a.category, a.risk_level, p.channel_id, p.raw_text, p.media_path
+        FROM alerts a JOIN posts p ON a.post_uid = p.post_uid
+        ORDER BY a.created_at DESC LIMIT 60
+    """).fetchall()
+    live_alerts_list = [dict(r) for r in db_alerts]
+
+folium_map_path = Path("templates/hotspot_map.html")
+if not folium_map_path.exists() or len(live_alerts_list) > 0:
+    build_hotspot_map(live_alerts_list, str(folium_map_path))
+
+if folium_map_path.exists():
+    map_html_raw = folium_map_path.read_text(encoding="utf-8")
+    components.html(map_html_raw, height=620, scrolling=False)
+else:
+    st.warning("Map file could not be generated.")
+
+st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+st.markdown("### 📊 Macro Provenance &amp; Corridor Network (Plotly Engine)")
 
 # ----------------- PLOTLY SCATTE_GEO CANVASES -----------------
 # Setup Map Projection Centering & Scale based on user selection

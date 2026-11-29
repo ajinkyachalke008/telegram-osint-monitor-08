@@ -1,0 +1,427 @@
+[
+  {
+    "case_id": "CASE-2026-008",
+    "alert_id": "CASE-2026-008",
+    "platform": "Telegram",
+    "handle_or_channel": "@pune_fake_rc",
+    "channel_id": "@pune_fake_rc",
+    "timestamp": "2026-11-29 09:35:00 UTC",
+    "text_content": "Instant fake RC and driving license dispatch to Pune, Maharashtra. Pay Rs 3500 via upi fakeid99@okaxis.",
+    "media_path": "",
+    "media_type": "none",
+    "ocr_text": "",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Mule Accounts/Financial Fraud",
+    "threat_score": 80.0,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "UPI_PAYMENT_TARGET",
+      "GEOSPATIAL_HOTSPOT_CORRIDOR"
+    ],
+    "identifiers": {
+      "upis": [
+        "fakeid99@okaxis"
+      ],
+      "phones": [],
+      "telegram_handles": [
+        "okaxis"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Pune",
+        "lat": 18.5204,
+        "lon": 73.8567,
+        "region": "Maharashtra",
+        "country": "India",
+        "display": "Pune (Maharashtra)"
+      }
+    ],
+    "evidence_hash": "7c1d4be8e1641c8e2192c7949c3091bb676b7fd6ca929ceb011dae604c593dff",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-007",
+    "alert_id": "CASE-2026-007",
+    "platform": "Instagram",
+    "handle_or_channel": "@delhi_synth_vendor",
+    "channel_id": "@delhi_synth_vendor",
+    "timestamp": "2026-11-29 09:30:00 UTC",
+    "text_content": "White MDMA ecstasy pills available in Rohini Delhi. DM on Telegram @synth_delhi.",
+    "media_path": "",
+    "media_type": "none",
+    "ocr_text": "",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Drugs/Narcotics",
+    "threat_score": 88.0,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "GEOSPATIAL_HOTSPOT_CORRIDOR",
+      "HIGH_RISK_SLANG"
+    ],
+    "identifiers": {
+      "upis": [],
+      "phones": [],
+      "telegram_handles": [
+        "synth_delhi"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Delhi",
+        "lat": 28.6139,
+        "lon": 77.209,
+        "region": "NCR",
+        "country": "India",
+        "display": "Delhi (NCR)"
+      }
+    ],
+    "evidence_hash": "913585f4a25088855710c4f7bd57a07393779bde17461528fc3a1ab6f8928f27",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-006",
+    "alert_id": "CASE-2026-006",
+    "platform": "Telegram",
+    "handle_or_channel": "@durov",
+    "channel_id": "@durov",
+    "timestamp": "2026-11-29T09:17:42+05:30",
+    "text_content": "🚨 Intercepted Telegram dispatch from @durov:\n\nFresh Jaipur / Malviya Nagar delivery corridor active. Mule accounts and cash kits ready. Contact handler @durov_support or call 9876543210. Immediate payout via UPI: mule.durov@okaxis",
+    "media_path": "synthetic_voice_alert.mp3",
+    "media_type": "audio",
+    "ocr_text": "",
+    "audio_transcript": "Malvi and Agar Jaipur cash kit and stuff available call 98765432100.",
+    "audio_language": "EN",
+    "qr_codes": [],
+    "category": "Mule Accounts/Financial Fraud",
+    "threat_score": 98.5,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "SPOKEN_AUDIO_EVASION",
+      "PHONE_CONTACT_IDENTIFIED",
+      "HIGH_RISK_SLANG",
+      "UPI_PAYMENT_TARGET",
+      "GEOSPATIAL_HOTSPOT_CORRIDOR"
+    ],
+    "identifiers": {
+      "upis": [
+        "mule.durov@okaxis"
+      ],
+      "phones": [
+        "8765432100",
+        "9876543210"
+      ],
+      "telegram_handles": [
+        "durov",
+        "durov_support",
+        "okaxis"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Malviya Nagar",
+        "lat": 26.853,
+        "lon": 75.818,
+        "region": "Jaipur, Rajasthan",
+        "country": "India",
+        "display": "Malviya Nagar (Jaipur, Rajasthan)"
+      },
+      {
+        "name": "Jaipur",
+        "lat": 26.9124,
+        "lon": 75.7873,
+        "region": "Rajasthan",
+        "country": "India",
+        "display": "Jaipur (Rajasthan)"
+      }
+    ],
+    "evidence_hash": "7000ab34deaf0b7eef280ca259d1e123274779818e68fc4f12738dae12d98322",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-005",
+    "alert_id": "CASE-2026-005",
+    "platform": "WhatsApp Chat",
+    "handle_or_channel": "+91 9988776655",
+    "channel_id": "+91 9988776655",
+    "timestamp": "2026-11-29T09:17:31+05:30",
+    "text_content": "Pistol country made katta and cash kit delivered in Shastri Nagar Jaipur. Pay to muleacc88@oksbi or WhatsApp +91 9123456789",
+    "media_path": "",
+    "media_type": "none",
+    "ocr_text": "",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Illegal Arms",
+    "threat_score": 99.5,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "PHONE_CONTACT_IDENTIFIED",
+      "UPI_PAYMENT_TARGET",
+      "HIGH_RISK_SLANG",
+      "GEOSPATIAL_HOTSPOT_CORRIDOR"
+    ],
+    "identifiers": {
+      "upis": [
+        "muleacc88@oksbi"
+      ],
+      "phones": [
+        "+91 9123456789"
+      ],
+      "telegram_handles": [
+        "oksbi"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Shastri Nagar",
+        "lat": 26.9427,
+        "lon": 75.7955,
+        "region": "Jaipur, Rajasthan",
+        "country": "India",
+        "display": "Shastri Nagar (Jaipur, Rajasthan)"
+      },
+      {
+        "name": "Jaipur",
+        "lat": 26.9124,
+        "lon": 75.7873,
+        "region": "Rajasthan",
+        "country": "India",
+        "display": "Jaipur (Rajasthan)"
+      }
+    ],
+    "evidence_hash": "a301e0156975ce604a70f9b3a3c04ab07d5e2bf6e3d37d3c05bbc349483e497a",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-001",
+    "alert_id": "CASE-2026-001",
+    "platform": "Instagram",
+    "handle_or_channel": "@jaipur_mule_market",
+    "channel_id": "@jaipur_mule_market",
+    "timestamp": "2026-11-29T06:06:55+05:30",
+    "text_content": "🔥 Special offer for Rajasthan traders. High-limit current accounts and fast settlement kit ready in Malviya Nagar Jaipur. Scan QR for instant payment registration.",
+    "media_path": "data/forensic_tests/synthetic_qr_flyer.png",
+    "media_type": "image",
+    "ocr_text": "MULE BANKING SERVICES JAIPUR\nPAYEE: JAIPURLOGISTICS\nUPI: mulesyndicate@okaxis\nPHONE: 9829012345",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [
+      {
+        "raw_data": "upi://pay?pa=mulesyndicate@okaxis&pn=JaipurLogistics&am=25000&cu=INR",
+        "type": "QRCODE",
+        "upi_details": {
+          "pa": "mulesyndicate@okaxis",
+          "pn": "JaipurLogistics",
+          "am": "25000",
+          "cu": "INR"
+        }
+      }
+    ],
+    "category": "Mule Accounts/Financial Fraud",
+    "threat_score": 98.5,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "VISUAL_PAYMENT_QR",
+      "OCR_HIDDEN_PAYEE",
+      "UPI_PAYMENT_TARGET"
+    ],
+    "identifiers": {
+      "upis": [
+        "mulesyndicate@okaxis"
+      ],
+      "phones": [
+        "9829012345"
+      ],
+      "telegram_handles": [
+        "@jaipur_mule_market"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": [],
+      "qr_payee_name": "JaipurLogistics"
+    },
+    "locations": [
+      {
+        "name": "Malviya Nagar",
+        "state": "Rajasthan",
+        "lat": 26.853,
+        "lon": 75.818
+      },
+      {
+        "name": "Jaipur",
+        "state": "Rajasthan",
+        "lat": 26.9124,
+        "lon": 75.7873
+      }
+    ],
+    "evidence_hash": "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-002",
+    "alert_id": "CASE-2026-002",
+    "platform": "Telegram",
+    "handle_or_channel": "@rajasthan_party_supplies",
+    "channel_id": "@rajasthan_party_supplies",
+    "timestamp": "2026-11-29T07:06:55+05:30",
+    "text_content": "🚨 High purity MDMA, OG Kush & Mephedrone stash ready for safe parcel delivery across Vaishali Nagar & Shastri Nagar Jaipur. DM @stash_drop_handler or call 919876501234. Bitcoin & USDT accepted: 0x71C8363837D9A410f7690bE8752d431cCd8aAb84",
+    "media_path": "",
+    "media_type": "none",
+    "ocr_text": "",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Drugs/Narcotics",
+    "threat_score": 96.0,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "HIGH_RISK_SLANG",
+      "CRYPTO_PAYMENT_ACCEPTED",
+      "NARCOTICS_CORRIDOR"
+    ],
+    "identifiers": {
+      "upis": [],
+      "phones": [
+        "919876501234"
+      ],
+      "telegram_handles": [
+        "@stash_drop_handler",
+        "@rajasthan_party_supplies"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": [
+        "0x71C8363837D9A410f7690bE8752d431cCd8aAb84"
+      ]
+    },
+    "locations": [
+      {
+        "name": "Vaishali Nagar",
+        "state": "Rajasthan",
+        "lat": 26.9077,
+        "lon": 75.741
+      },
+      {
+        "name": "Shastri Nagar",
+        "state": "Rajasthan",
+        "lat": 26.9463,
+        "lon": 75.8037
+      },
+      {
+        "name": "Jaipur",
+        "state": "Rajasthan",
+        "lat": 26.9124,
+        "lon": 75.7873
+      }
+    ],
+    "evidence_hash": "b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef01a",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-003",
+    "alert_id": "CASE-2026-003",
+    "platform": "Instagram Reel / Voice",
+    "handle_or_channel": "@mumbai_corporate_mules",
+    "channel_id": "@mumbai_corporate_mules",
+    "timestamp": "2026-11-29T08:06:55+05:30",
+    "text_content": "Urgent field corporate executive opening. Zero technical requirements. Daily travel incentive.",
+    "media_path": "data/forensic_tests/synthetic_voice_alert.mp3",
+    "media_type": "audio",
+    "ocr_text": "",
+    "audio_transcript": "Andheri Mumbai cash kit and corporate current account available with netbanking token. Daily 10 percent commission. Call 9876543210 for pickup at Bandra.",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Mule Accounts/Financial Fraud",
+    "threat_score": 97.5,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "SPOKEN_AUDIO_EVASION",
+      "PHONE_CONTACT_IDENTIFIED",
+      "MULE_RECRUITMENT"
+    ],
+    "identifiers": {
+      "upis": [],
+      "phones": [
+        "9876543210"
+      ],
+      "telegram_handles": [
+        "@mumbai_corporate_mules"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Andheri",
+        "state": "Maharashtra",
+        "lat": 19.1136,
+        "lon": 72.8697
+      },
+      {
+        "name": "Mumbai",
+        "state": "Maharashtra",
+        "lat": 19.076,
+        "lon": 72.8777
+      }
+    ],
+    "evidence_hash": "c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef01a2b",
+    "status": "confirmed"
+  },
+  {
+    "case_id": "CASE-2026-004",
+    "alert_id": "CASE-2026-004",
+    "platform": "WhatsApp Chat / Telegram",
+    "handle_or_channel": "@delhi_id_forge_hub",
+    "channel_id": "@delhi_id_forge_hub",
+    "timestamp": "2026-11-29T09:06:55+05:30",
+    "text_content": "Client: Bhai 315 bore desi katta aur 20 live rounds chahiye Nehru Place delivery.\nSeller: Available hai bhai, price 18000. Sath me Fake Aadhaar aur voter card bhi print kar dunga verified QR ke sath. Advance UPI karo fake.payee@ybl ya 9811223344 pe call karo.",
+    "media_path": "",
+    "media_type": "none",
+    "ocr_text": "",
+    "audio_transcript": "",
+    "audio_language": "HI",
+    "qr_codes": [],
+    "category": "Illegal Arms",
+    "threat_score": 99.0,
+    "risk_level": "CRITICAL",
+    "threat_tags": [
+      "HIGH_RISK_SLANG",
+      "UPI_PAYMENT_TARGET",
+      "PHONE_CONTACT_IDENTIFIED"
+    ],
+    "identifiers": {
+      "upis": [
+        "fake.payee@ybl"
+      ],
+      "phones": [
+        "9811223344"
+      ],
+      "telegram_handles": [
+        "@delhi_id_forge_hub"
+      ],
+      "whatsapp_links": [],
+      "crypto_wallets": []
+    },
+    "locations": [
+      {
+        "name": "Delhi",
+        "state": "Delhi",
+        "lat": 28.6139,
+        "lon": 77.209
+      }
+    ],
+    "evidence_hash": "d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef01a2b3c",
+    "status": "confirmed"
+  }
+]
