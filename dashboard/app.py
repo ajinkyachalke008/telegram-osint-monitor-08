@@ -50,6 +50,11 @@ st.sidebar.markdown("""
         </div>
     </div>
 </div>
+<div style="background: linear-gradient(135deg, rgba(14,165,233,0.15) 0%, rgba(99,102,241,0.2) 100%); border: 1px solid rgba(14,165,233,0.4); border-radius: 8px; padding: 10px; margin-bottom: 14px;">
+    <div style="font-weight: 700; font-size: 12px; color: #38BDF8; margin-bottom: 4px;">🛡️ Unified Command Center</div>
+    <div style="font-size: 11px; color: #94A3B8; margin-bottom: 8px;">Single multimodal triage feed for Telegram channels, Instagram Reels, voice notes, QR flyers & chat evidence.</div>
+    <a href="http://localhost:8765/command-center" target="_blank" style="display:block; text-align:center; background:#0ea5e9; color:#fff; text-decoration:none; font-weight:700; font-size:11px; padding:6px 10px; border-radius:6px; box-shadow: 0 2px 8px rgba(14,165,233,0.3);">Launch Command Center ↗</a>
+</div>
 """, unsafe_allow_html=True)
 
 # Gated Reset Demo State & Scripted Post Injection: ONLY visible when DEMO_MODE=1
@@ -121,6 +126,48 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 st.page_link("pages/10_📊_PS02_Dataset_Insights.py", label="⚡ Open Page 10: Official PS02 Participant Dataset Intelligence", icon="📊")
+
+# ---------------------------------------------------------------------------
+# NEW MVP MODULES: AUDIO FORENSICS & GEOSPATIAL HOTSPOTS (PS-02)
+# ---------------------------------------------------------------------------
+st.markdown("""
+<div style="margin: 20px 0 10px 0; border-top: 1px solid #1E293B; padding-top: 16px;">
+    <span style="background-color:rgba(56,189,248,0.15); color:#38BDF8; font-weight:800; font-size:11px; padding:3px 8px; border-radius:4px; letter-spacing:0.08em; text-transform:uppercase; border:1px solid #0284C7;">
+        ACTIVE MVP INNOVATIONS &bull; RAJASTHAN POLICE PS02
+    </span>
+    <h3 style="margin: 8px 0 4px 0; color:#F8FAFC;">🎙️ Audio Forensics AI &amp; 🗺️ Geospatial Threat Hotspot Engine</h3>
+    <p style="margin:0 0 14px 0; color:#94A3B8; font-size:13px;">Integrated neural speech recognition for reels/voice-notes and 100% offline geospatial delivery corridor intelligence.</p>
+</div>
+""", unsafe_allow_html=True)
+
+feat_col1, feat_col2 = st.columns(2)
+with feat_col1:
+    st.markdown("""
+    <div style="background:#0F172A; border:1.5px solid #10B981; border-radius:8px; padding:16px; min-height:165px; box-shadow:0 4px 16px rgba(16,185,129,0.12);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <b style="color:#34D399; font-size:15px;">🎙️ Reel &amp; Voice-Note Audio Forensics</b>
+            <span style="background:rgba(16,185,129,0.2); color:#34D399; font-size:10.5px; padding:2px 6px; border-radius:4px; font-weight:700;">faster-whisper AI</span>
+        </div>
+        <div style="color:#CBD5E1; font-size:12.5px; line-height:1.45; margin-bottom:12px;">
+            Neural speech recognition (CPU int8 quantized) transcribing spoken Hindi, Hinglish, English, and Arabic from Instagram Reels &amp; Telegram voice notes. Automatically extracts spoken UPI VPAs, phone numbers, and flags <code>SPOKEN_AUDIO_EVASION</code>.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.page_link("pages/13_🎙️_Audio_Forensics.py", label="Open Page 13: Voice-Note & Reel Audio Forensics", icon="🎙️")
+
+with feat_col2:
+    st.markdown("""
+    <div style="background:#0F172A; border:1.5px solid #38BDF8; border-radius:8px; padding:16px; min-height:165px; box-shadow:0 4px 16px rgba(56,189,248,0.12);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <b style="color:#38BDF8; font-size:15px;">🗺️ Geospatial Hotspots &amp; Delivery Corridors</b>
+            <span style="background:rgba(56,189,248,0.2); color:#38BDF8; font-size:10.5px; padding:2px 6px; border-radius:4px; font-weight:700;">Folium Dark Matter</span>
+        </div>
+        <div style="color:#CBD5E1; font-size:12.5px; line-height:1.45; margin-bottom:12px;">
+            Interactive dark-matter spatial intelligence with 100% offline coordinate gazetteer covering Jaipur (Malviya Nagar, Shastri Nagar, Vaishali Nagar), Rajasthan hubs, and GCC transit links with threat-coded MarkerClusters &amp; HeatMaps.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.page_link("pages/5_🗺️_Geographic_Map.py", label="Open Page 5: Geospatial Threat Hotspot Map", icon="🗺️")
 
 # ---------------------------------------------------------------------------
 # Guided 6-Step Demonstration Tour

@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Unified Cyber-Intel Command Center | OSINT Monitor-08</title>
+  <link rel="stylesheet" href="/static/fonts.css?v=20261129_20">
+  <style>
+    :root {
+      --bg: #070B14;
+      --card-bg: #0F172A;
+      --card-inner: #131E35;
+      --border: #1E293B;
+      --border-accent: #334155;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --emerald: #10B981;
+      --emerald-glow: rgba(16, 185, 129, 0.2);
+      --sky: #38BDF8;
+      --sky-glow: rgba(56, 189, 248, 0.2);
+      --red: #EF4444;
+      --red-glow: rgba(239, 68, 68, 0.2);
+      --amber: #F59E0B;
+      --purple: #8B5CF6;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      padding: 0;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    /* Top Command Header */
+    header.command-header {
+      background: linear-gradient(180deg, #0D1424 0%, #080D1A 100%);
+      border-bottom: 1.5px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+    .brand-tag {
+      font-size: 10.5px;
+      background: var(--card-inner);
+      color: var(--sky);
+      border: 1px solid var(--sky);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+      border: 1px solid var(--border-accent);
+      background: #1E293B;
+      color: #F8FAFC;
+    }
+    .btn:hover { background: #334155; }
+    .btn-primary { background: #0284C7; border-color: #0284C7; color: #fff; }
+    .btn-primary:hover { background: #0369A1; }
+    .btn-emerald { background: #059669; border-color: #059669; color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: transparent; border-color: var(--border-accent); color: var(--sky); }
+    .btn-outline:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--sky); }
+
+    /* Layout Wrapper */
+    .command-container {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 18px 24px 60px 24px;
+    }
+
+    /* Top KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+    .kpi-icon {
+      font-size: 28px;
+      opacity: 0.85;
+    }
+
+    /* Live Intake Drawer / Accordion */
+    .intake-drawer {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-accent);
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .intake-header {
+      background: #111A2E;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .intake-header:hover { background: #142038; }
+    .intake-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px 0 18px;
+      background: #0D1526;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--sky);
+      border-bottom-color: var(--sky);
+    }
+    .tab-content {
+      padding: 18px;
+      display: none;
+    }
+    .tab-content.active { display: block; }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .form-control {
+      width: 100%;
+      background: #090E1A;
+      border: 1px solid var(--border-accent);
+      color: #fff;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-control:focus { border-color: var(--sky); }
+    textarea.form-control { resize: vertical; min-height: 70px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Filter & Search Bar */
+    .filter-bar {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 280px;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #1E293B;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      user-select: none;
+    }
+    .filter-pill.active {
+      background: var(--sky-glow);
+      color: var(--sky);
+      border-color: var(--sky);
+    }
+
+    /* Two-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 460px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Evidence Feed Cards */
+    .alerts-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .alert-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .alert-card:hover { border-color: var(--border-accent); }
+    .alert-card.critical { border-left: 4px solid var(--red); }
+    .alert-card.high { border-left: 4px solid var(--amber); }
+    .alert-card.medium { border-left: 4px solid var(--sky); }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .case-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .case-id {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+      background: #1E293B;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .badge-risk {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .badge-critical { background: var(--red-glow); color: var(--red); border: 1px solid var(--red); }
+    .badge-high { background: rgba(245, 158, 11, 0.2); color: var(--amber); border: 1px solid var(--amber); }
+    .badge-medium { background: var(--sky-glow); color: var(--sky); border: 1px solid var(--sky); }
+
+    .badge-platform {
+      font-size: 11px;
+      font-weight: 700;
+      background: #111E38;
+      color: #38BDF8;
+      border: 1px solid #1D4ED8;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .badge-category {
+      font-size: 11px;
+      font-weight: 600;
+      background: #1C1917;
+      color: #FBBF24;
+      border: 1px solid #78350F;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .post-content-box {
+      background: #090E1A;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #E2E8F0;
+      line-height: 1.5;
+    }
+
+    /* Multimodal Panels */
+    .media-preview-container {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ocr-box {
+      background: #131A29;
+      border-left: 3px solid #38BDF8;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+    .whisper-box {
+      background: #112028;
+      border-left: 3px solid var(--emerald);
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: #CBD5E1;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    /* Identifiers Pills */
+    .identifiers-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: #090E1A;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+    .pill-title {
+      color: var(--text-dim);
+      font-weight: 700;
+      width: 100px;
+    }
+    .id-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .id-upi { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .id-phone { background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .id-loc { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .id-crypto { background: rgba(139, 92, 246, 0.15); color: #A78BFA; border: 1px solid rgba(139, 92, 246, 0.3); }
+
+    /* Card Footer Row */
+    .card-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hash-snippet {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    /* Right Column: Hotspot Map */
+    .hotspot-side-panel {
+      position: sticky;
+      top: 76px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+    .hotspot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .hotspot-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .map-frame-wrapper {
+      width: 100%;
+      height: calc(100vh - 270px);
+      min-height: 480px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border-accent);
+      background: #080D1A;
+    }
+    iframe.map-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Toast Notification */
+    #toastContainer {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #1E293B;
+      color: #fff;
+      border: 1px solid var(--sky);
+      border-left: 4px solid var(--sky);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      animation: slideIn 0.2s ease-out;
+    }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <!-- Top Command Header -->
+  <header class="command-header">
+    <div class="brand-title">
+      <span style="font-size:22px;">🛡️</span>
+      <div>
+        <h1>Unified Cyber-Intel Command Center</h1>
+        <div style="font-size:11px; color:var(--text-muted);">OSINT Monitor-08 &bull; Multimodal Forensics Ingestion Suite</div>
+      </div>
+      <span class="brand-tag">Section 94 BNSS Legal Engine</span>
+    </div>
+
+    <div class="header-actions">
+      <a href="/hotspot-map" target="_blank" class="btn btn-outline">🗺️ Standalone Map ↗</a>
+      <a href="http://localhost:8501/Audio_Forensics" target="_blank" class="btn btn-outline">🎧 Audio Studio ↗</a>
+      <a href="/export-dossier/latest" target="_blank" class="btn btn-primary">📑 Latest Freeze Notice</a>
+      <a href="/" class="btn btn-emerald">← Back to tgSherlock</a>
+    </div>
+  </header>
+
+  <div class="command-container">
+
+    <!-- Top KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Monitored Artifacts</div>
+          <div class="kpi-value" id="kpiTotal" style="color:var(--sky);">--</div>
+        </div>
+        <div class="kpi-icon">📁</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Critical Threats Active</div>
+          <div class="kpi-value" id="kpiCritical" style="color:var(--red);">--</div>
+        </div>
+        <div class="kpi-icon">⚠️</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Extracted Bank / UPI Targets</div>
+          <div class="kpi-value" id="kpiUpis" style="color:var(--amber);">--</div>
+        </div>
+        <div class="kpi-icon">💳</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Active Hotspot Cities</div>
+          <div class="kpi-value" id="kpiCities" style="color:var(--emerald);">--</div>
+        </div>
+        <div class="kpi-icon">📍</div>
+      </div>
+    </section>
+
+    <!-- Send Evidence to Dashboard: Live Intake Drawer -->
+    <section class="intake-drawer">
+      <div class="intake-header" onclick="toggleIntake()">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:16px;">📥</span>
+          <strong style="font-size:13.5px; color:#fff;">Live Evidence Ingestion Console (Send Suspicious Content to Command Center)</strong>
+          <span style="font-size:11px; background:rgba(16,185,129,0.15); color:var(--emerald); padding:2px 8px; border-radius:4px; font-weight:700;">● Multimodal Engine Ready</span>
+        </div>
+        <span id="intakeToggleIcon" style="color:var(--text-muted); font-size:12px;">▼ Expand Intake</span>
+      </div>
+
+      <div id="intakeBody" style="display:none;">
+        <div class="intake-tabs">
+          <button class="tab-btn active" onclick="switchTab(event, 'tab-manual')">📝 Post / Chat / Voice &amp; Flyer Drop</button>
+          <button class="tab-btn" onclick="switchTab(event, 'tab-telegram')">🌐 Zero-Auth Public Telegram Channel Pull</button>
+          <button class="tab-btn" onclick="switchTab(event, 'tab-batch')">📂 Bulk CSV / JSON Import</button>
+        </div>
+
+        <!-- Tab 1: Manual Post / Chat / Flyer Drop -->
+        <div id="tab-manual" class="tab-content active">
+          <form id="manualForm" onsubmit="handleManualSubmit(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Source Platform</label>
+                <select id="manPlatform" class="form-control">
+                  <option value="Telegram">Telegram Channel / Group</option>
+                  <option value="Instagram">Instagram Post / Flyer</option>
+                  <option value="Instagram Reel / Voice">Instagram Reel / Audio</option>
+                  <option value="WhatsApp Chat">WhatsApp Chat Conversation</option>
+                  <option value="X / Twitter">X / Twitter Dispatch</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Suspect Username, Channel ID or Handle</label>
+                <input id="manHandle" type="text" class="form-control" placeholder="@jaipur_mule_corridor or +919876501234" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Pasted Post Caption / Chat Conversation Text</label>
+              <textarea id="manText" class="form-control" placeholder="Paste intercepted text, conversation, delivery addresses, bank offers or slang..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Attach Artifact (QR Flyer, Audio Note, Reel Video)</label>
+              <input id="manFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.ogg,.mp3,.wav,.mp4">
+              <div style="font-size:11px; color:var(--text-dim); margin-top:3px;">
+                Accepts images (.png, .jpg) for OCR &amp; QR detection, or audio/video (.ogg, .mp3, .mp4) for faster-whisper speech recognition.
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="submit" id="manSubmitBtn" class="btn btn-primary" style="padding:8px 18px;">⚡ Analyze &amp; Pin to Dashboard</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 2: Public Telegram Channel Pull -->
+        <div id="tab-telegram" class="tab-content">
+          <form id="tgForm" onsubmit="handleTgPullSubmit(event)">
+            <div class="form-group">
+              <label>Target Public Telegram Channel Username or URL</label>
+              <input id="tgTarget" type="text" class="form-control" placeholder="https://t.me/tradewithakashgarg or @tradewithakashgarg" required>
+              <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">
+                Scrapes public broadcast feed directly via <code>https://t.me/s/...</code> with zero authentication or API keys required.
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="submit" id="tgSubmitBtn" class="btn btn-emerald" style="padding:8px 18px;">⚡ Fetch &amp; Scan Channel Live</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 3: Bulk Batch Import -->
+        <div id="tab-batch" class="tab-content">
+          <form id="batchForm" onsubmit="handleBatchSubmit(event)">
+            <div class="form-group">
+              <label>Upload Batch OSINT File (.json or .csv)</label>
+              <input id="batchFile" type="file" class="form-control" accept=".json,.csv" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+              <button type="submit" id="batchSubmitBtn" class="btn btn-primary" style="padding:8px 18px;">⚡ Ingest Batch Dataset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Bar -->
+    <section class="filter-bar">
+      <div class="search-box">
+        <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search Case ID, UPI ID, Phone, Location, Slang keyword..." oninput="handleSearch()">
+      </div>
+
+      <div class="filter-pills">
+        <span style="font-size:11px; color:var(--text-muted); font-weight:700;">PLATFORM:</span>
+        <span class="filter-pill active" onclick="setFilter('platform', 'all')">All</span>
+        <span class="filter-pill" onclick="setFilter('platform', 'Telegram')">Telegram</span>
+        <span class="filter-pill" onclick="setFilter('platform', 'Instagram')">Instagram</span>
+        <span class="filter-pill" onclick="setFilter('platform', 'Voice')">Voice/Audio</span>
+        <span class="filter-pill" onclick="setFilter('platform', 'WhatsApp')">WhatsApp</span>
+      </div>
+
+      <div class="filter-pills">
+        <span style="font-size:11px; color:var(--text-muted); font-weight:700;">RISK:</span>
+        <span class="filter-pill active" onclick="setFilter('risk', 'all')">All</span>
+        <span class="filter-pill" onclick="setFilter('risk', 'CRITICAL')">Critical</span>
+        <span class="filter-pill" onclick="setFilter('risk', 'HIGH')">High</span>
+        <span class="filter-pill" onclick="setFilter('risk', 'MEDIUM')">Medium</span>
+      </div>
+
+      <button class="btn btn-outline" style="font-size:11px;" onclick="resetFilters()">🔄 Reset</button>
+    </section>
+
+    <!-- Two-Column Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Rich Evidence Feed -->
+      <section class="alerts-feed" id="alertsContainer">
+        <!-- Rendered Alert Cards will be injected here -->
+      </section>
+
+      <!-- Right Column: Live Hotspot Map -->
+      <aside class="hotspot-side-panel">
+        <div class="hotspot-header">
+          <div class="hotspot-title">🗺️ Live Delivery Hotspots &amp; Corridors</div>
+          <button class="btn btn-outline" style="font-size:11px; padding:3px 8px;" onclick="refreshMap()">🔄 Refresh</button>
+        </div>
+        <div class="map-frame-wrapper">
+          <iframe id="hotspotFrame" class="map-frame" src="/hotspot-map"></iframe>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:8px; display:flex; justify-content:space-between;">
+          <span>● Red: Critical Mule &amp; Narcotic Hubs</span>
+          <span>CartoDB Dark Matter</span>
+        </div>
+      </aside>
+    </main>
+
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <script>
+    let activeFilters = { platform: 'all', risk: 'all', q: '' };
+    let allAlerts = [];
+
+    // On Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAlerts();
+    });
+
+    async function loadAlerts() {
+      try {
+        const queryParams = new URLSearchParams();
+        if (activeFilters.platform !== 'all') queryParams.set('platform', activeFilters.platform);
+        if (activeFilters.risk !== 'all') queryParams.set('risk', activeFilters.risk);
+        if (activeFilters.q) queryParams.set('q', activeFilters.q);
+
+        const res = await fetch('/api/command-center/alerts?' + queryParams.toString(), { headers: { 'X-TGS': '1' } });
+        const data = await res.json();
+        allAlerts = data.alerts || [];
+        updateKPIs(data.kpis || {});
+        renderAlerts(allAlerts);
+      } catch (e) {
+        console.error('Error fetching alerts:', e);
+      }
+    }
+
+    function updateKPIs(kpis) {
+      document.getElementById('kpiTotal').textContent = kpis.total_artifacts || allAlerts.length;
+      document.getElementById('kpiCritical').textContent = kpis.critical_alerts || allAlerts.filter(a => a.risk_level === 'CRITICAL').length;
+      document.getElementById('kpiUpis').textContent = kpis.extracted_upis || countUniqueUpis(allAlerts);
+      document.getElementById('kpiCities').textContent = kpis.hotspot_cities || countUniqueCities(allAlerts);
+    }
+
+    function countUniqueUpis(alerts) {
+      const upis = new Set();
+      alerts.forEach(a => {
+        const list = (a.identifiers && a.identifiers.upis) || [];
+        list.forEach(u => upis.add(u));
+      });
+      return upis.size;
+    }
+
+    function countUniqueCities(alerts) {
+      const cities = new Set();
+      alerts.forEach(a => {
+        const list = a.locations || [];
+        list.forEach(l => {
+          const name = typeof l === 'object' ? l.name : l;
+          if (name) cities.add(name);
+        });
+      });
+      return cities.size;
+    }
+
+    function renderAlerts(alerts) {
+      const container = document.getElementById('alertsContainer');
+      container.innerHTML = '';
+
+      if (!alerts || alerts.length === 0) {
+        container.innerHTML = `
+          <div style="background:var(--card-bg);border:1px dashed var(--border-accent);border-radius:8px;padding:40px;text-align:center;color:var(--text-muted);">
+            <div style="font-size:32px;margin-bottom:8px;">🔍</div>
+            <div style="font-size:15px;color:#fff;font-weight:700;">No Evidence Matches Current Filter</div>
+            <div style="font-size:12px;margin-top:4px;">Try searching a different term or clear the filter.</div>
+          </div>
+        `;
+        return;
+      }
+
+      alerts.forEach(a => {
+        const card = document.createElement('article');
+        const riskClass = (a.risk_level || 'CRITICAL').toLowerCase();
+        card.className = `alert-card ${riskClass}`;
+
+        // Platform icon
+        const platIcon = a.platform.includes('Telegram') ? '✈️' : a.platform.includes('Instagram') ? '📸' : a.platform.includes('WhatsApp') ? '💬' : '🌐';
+
+        // Media rendering
+        let mediaHtml = '';
+        if (a.media_type === 'image' && a.media_path) {
+          mediaHtml += `
+            <div style="margin-bottom:10px;">
+              <img src="/${escapeHtml(a.media_path)}" style="max-height:220px;max-width:100%;border-radius:6px;border:1px solid var(--border);" alt="Visual Artifact">
+            </div>
+          `;
+        } else if (a.media_type === 'audio' && a.media_path) {
+          mediaHtml += `
+            <div style="margin-bottom:10px;">
+              <audio controls src="/${escapeHtml(a.media_path)}" style="width:100%;height:36px;"></audio>
+            </div>
+          `;
+        }
+
+        // OCR box
+        let ocrHtml = '';
+        if (a.ocr_text) {
+          ocrHtml = `
+            <div class="ocr-box">
+              <strong style="color:var(--sky);display:block;font-size:11px;margin-bottom:2px;">📷 NEURAL OCR DETECTED TEXT:</strong>
+              ${escapeHtml(a.ocr_text)}
+            </div>
+          `;
+        }
+
+        // Whisper Transcript box
+        let whisperHtml = '';
+        if (a.audio_transcript) {
+          whisperHtml = `
+            <div class="whisper-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+                <strong style="color:var(--emerald);font-size:11px;">🎙️ faster-whisper SPOKEN TRANSCRIPT:</strong>
+                <span style="font-size:10px;background:#1E293B;color:var(--emerald);padding:1px 6px;border-radius:3px;">${escapeHtml(a.audio_language || 'HI')}</span>
+              </div>
+              “${escapeHtml(a.audio_transcript)}”
+            </div>
+          `;
+        }
+
+        // Identifiers
+        const idents = a.identifiers || {};
+        const upis = idents.upis || [];
+        const phones = idents.phones || [];
+        const handles = idents.telegram_handles || [];
+        const cryptos = idents.crypto_wallets || [];
+        const locs = a.locations || [];
+
+        let identsHtml = '';
+        if (upis.length || phones.length || handles.length || cryptos.length || locs.length) {
+          identsHtml = '<div class="identifiers-bar">';
+          if (upis.length) {
+            identsHtml += `<div class="pill-group"><span class="pill-title">💳 UPI IDs:</span> ${upis.map(u => `<span class="id-pill id-upi" onclick="copyText('${escapeHtml(u)}')">💳 ${escapeHtml(u)}</span>`).join('')}</div>`;
+          }
+          if (phones.length) {
+            identsHtml += `<div class="pill-group"><span class="pill-title">📞 Phones:</span> ${phones.map(p => `<span class="id-pill id-phone" onclick="copyText('${escapeHtml(p)}')">📞 ${escapeHtml(p)}</span>`).join('')}</div>`;
+          }
+          if (locs.length) {
+            identsHtml += `<div class="pill-group"><span class="pill-title">📍 Drop Points:</span> ${locs.map(l => {
+              const name = typeof l === 'object' ? l.name : l;
+              return `<span class="id-pill id-loc">📍 ${escapeHtml(name)}</span>`;
+            }).join('')}</div>`;
+          }
+          if (cryptos.length) {
+            identsHtml += `<div class="pill-group"><span class="pill-title">🪙 Crypto:</span> ${cryptos.map(c => `<span class="id-pill id-crypto">${escapeHtml(c.slice(0, 10))}...</span>`).join('')}</div>`;
+          }
+          identsHtml += '</div>';
+        }
+
+        // QR Code Badge
+        let qrBadgeHtml = '';
+        if (a.qr_codes && a.qr_codes.length) {
+          const qr = a.qr_codes[0];
+          const pn = qr.upi_details && qr.upi_details.pn ? ` (Payee: ${qr.upi_details.pn})` : '';
+          qrBadgeHtml = `<span style="background:rgba(245,158,11,0.2);color:#FBBF24;border:1px solid #F59E0B;font-size:10.5px;padding:2px 6px;border-radius:4px;font-weight:700;">QR UPI Detected${escapeHtml(pn)}</span>`;
+        }
+
+        card.innerHTML = `
+          <div class="card-header-row">
+            <div class="case-title-group">
+              <span class="case-id">${escapeHtml(a.case_id || a.alert_id)}</span>
+              <span class="badge-risk badge-${riskClass}">${escapeHtml(a.risk_level)}</span>
+              <span class="badge-platform">${platIcon} ${escapeHtml(a.platform)}</span>
+              <span class="badge-category">${escapeHtml(a.category)}</span>
+              ${qrBadgeHtml}
+            </div>
+            <div style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);">
+              🕒 ${escapeHtml(a.timestamp || '')}
+            </div>
+          </div>
+
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">
+            Suspect Entity: <strong style="color:#fff;">${escapeHtml(a.handle_or_channel)}</strong>
+          </div>
+
+          ${a.text_content ? `<div class="post-content-box">${escapeHtml(a.text_content)}</div>` : ''}
+
+          <div class="media-preview-container">
+            ${mediaHtml}
+            ${ocrHtml}
+            ${whisperHtml}
+          </div>
+
+          ${identsHtml}
+
+          <div class="card-footer-row">
+            <div class="hash-snippet" title="${escapeHtml(a.evidence_hash || '')}">
+              SHA-256: <code>${escapeHtml((a.evidence_hash || '').slice(0, 16))}...</code>
+            </div>
+            <a href="/export-dossier/${escapeHtml(a.case_id || a.alert_id)}" target="_blank" class="btn btn-primary" style="font-size:11px;padding:3px 10px;">
+              📑 Export Section 94 BNSS Legal Dossier (PDF)
+            </a>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // Tab switcher
+    function switchTab(evt, tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      evt.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    function toggleIntake() {
+      const body = document.getElementById('intakeBody');
+      const icon = document.getElementById('intakeToggleIcon');
+      if (body.style.display === 'none') {
+        body.style.display = 'block';
+        icon.textContent = '▲ Collapse Intake';
+      } else {
+        body.style.display = 'none';
+        icon.textContent = '▼ Expand Intake';
+      }
+    }
+
+    // Filter handling
+    function setFilter(type, value) {
+      activeFilters[type] = value;
+      // Update pills UI
+      const section = event.target.parentElement;
+      section.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      event.target.classList.add('active');
+      loadAlerts();
+    }
+
+    function handleSearch() {
+      activeFilters.q = document.getElementById('searchInput').value.trim();
+      loadAlerts();
+    }
+
+    function resetFilters() {
+      activeFilters = { platform: 'all', risk: 'all', q: '' };
+      document.getElementById('searchInput').value = '';
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.toggle('active', p.textContent.toLowerCase() === 'all');
+      });
+      loadAlerts();
+    }
+
+    function refreshMap() {
+      const frame = document.getElementById('hotspotFrame');
+      frame.src = '/hotspot-map?t=' + Date.now();
+      showToast('Threat Hotspot Map refreshed!');
+    }
+
+    // Manual Evidence Submit
+    async function handleManualSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('manSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Running Multimodal Forensics...';
+
+      const formData = new FormData();
+      formData.append('platform', document.getElementById('manPlatform').value);
+      formData.append('handle_or_channel', document.getElementById('manHandle').value);
+      formData.append('text_content', document.getElementById('manText').value);
+
+      const fileInput = document.getElementById('manFile');
+      if (fileInput.files.length) {
+        formData.append('file', fileInput.files[0]);
+      }
+
+      try {
+        const res = await fetch('/api/ingest/manual', {
+          method: 'POST',
+          headers: { 'X-TGS': '1' },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`Ingested ${data.alert.case_id} successfully!`);
+          document.getElementById('manualForm').reset();
+          loadAlerts();
+          refreshMap();
+        } else {
+          showToast('Error: ' + (data.error || 'Ingestion failed'), true);
+        }
+      } catch (err) {
+        showToast('Submission error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Analyze & Pin to Dashboard';
+      }
+    }
+
+    // Public Telegram Pull Submit
+    async function handleTgPullSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('tgSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Scraping Telegram Feed...';
+
+      const target = document.getElementById('tgTarget').value.trim();
+      try {
+        const res = await fetch('/api/ingest/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-TGS': '1' },
+          body: JSON.stringify({ target: target })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`Scraped and ingested ${data.count} posts from ${target}!`);
+          document.getElementById('tgForm').reset();
+          loadAlerts();
+          refreshMap();
+        } else {
+          showToast('Error: ' + (data.error || 'Telegram pull failed'), true);
+        }
+      } catch (err) {
+        showToast('Fetch error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Fetch & Scan Channel Live';
+      }
+    }
+
+    // Batch Upload Submit
+    async function handleBatchSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('batchSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Ingesting Batch...';
+
+      const fileInput = document.getElementById('batchFile');
+      if (!fileInput.files.length) return;
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/api/ingest/batch', {
+          method: 'POST',
+          headers: { 'X-TGS': '1' },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast(`Bulk ingested ${data.count} alerts!`);
+          document.getElementById('batchForm').reset();
+          loadAlerts();
+          refreshMap();
+        } else {
+          showToast('Batch error: ' + (data.error || 'Failed'), true);
+        }
+      } catch (err) {
+        showToast('Batch upload error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Ingest Batch Dataset';
+      }
+    }
+
+    // Copy helper
+    function copyText(str) {
+      navigator.clipboard.writeText(str).then(() => {
+        showToast(`Copied identifier: ${str}`);
+      });
+    }
+
+    function showToast(msg, isErr = false) {
+      const tc = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      if (isErr) {
+        t.style.borderColor = 'var(--red)';
+        t.style.borderLeftColor = 'var(--red)';
+      }
+      t.textContent = msg;
+      tc.appendChild(t);
+      setTimeout(() => { t.remove(); }, 3500);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

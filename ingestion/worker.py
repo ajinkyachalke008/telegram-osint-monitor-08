@@ -35,14 +35,157 @@ class IngestionWorker:
         self.scorer = RuleScorer()
 
     def process_and_persist_post(self, post: PostRecord) -> bool:
-        """Run normalization, extraction, scoring, hash-chaining, and persistence."""
+        """Run normalization, visual forensics, extraction, scoring, hash-chaining, and persistence."""
         post.normalized_text = normalize_text(post.raw_text)
 
-        # Extraction & Scoring (pass channel_id to exclude channel's own handle as a seller)
+        # Baseline text extraction
         extracted = extract_all_entities(post.normalized_text, channel_handle=post.channel_id)
+        caption_upis = set(u.lower() for u in extracted.get("upis", []))
+        caption_phones = set(extracted.get("phones", []))
+        caption_handles = set(
+            h.lower().lstrip('@') for h in (extracted.get("usernames", []) + extracted.get("tme_links", []))
+        )
+
+        # Visual Payment & Image Forensics (QR + OCR)
+        visual_data = None
+        has_hidden_qr = False
+        has_ocr_evasion = False
+        tags: List[str] = []
+
+        if post.media_path and Path(str(post.media_path)).exists():
+            try:
+                from visual_forensics import analyze_image
+                visual_data = analyze_image(str(post.media_path))
+                qr_codes = visual_data.get("qr_codes", [])
+                ocr_text = visual_data.get("ocr_text", "")
+                vis_ids = visual_data.get("identifiers", {})
+
+                for qr in qr_codes:
+                    if "upi://" in qr.get("payload", "").lower():
+                        has_hidden_qr = True
+                        break
+
+                vis_upis = set(u.lower() for u in vis_ids.get("upi_ids", []))
+                vis_phones = set(vis_ids.get("phone_numbers", []))
+                vis_handles = set(h.lower().lstrip('@') for h in vis_ids.get("telegram_handles", []))
+
+                new_upis = vis_upis - caption_upis
+                new_phones = vis_phones - caption_phones
+                new_handles = vis_handles - caption_handles
+
+                if has_hidden_qr or new_upis:
+                    tags.append("HIDDEN_VISUAL_PAYMENT")
+
+                if new_phones or new_handles or (new_upis and not has_hidden_qr):
+                    has_ocr_evasion = True
+                    tags.append("OCR_EVASION_DETECTED")
+                elif ocr_text and (new_phones or new_handles):
+                    has_ocr_evasion = True
+                    tags.append("OCR_EVASION_DETECTED")
+
+                if ocr_text:
+                    post.normalized_text = f"{post.normalized_text} [OCR]: {ocr_text}".strip()
+
+                for u in vis_ids.get("upi_ids", []):
+                    if u not in extracted["upis"]:
+                        extracted["upis"].append(u)
+                        extracted["all_flat"].append({
+                            "value": u,
+                            "type": "UPI (QR)" if has_hidden_qr else "UPI (OCR)",
+                            "source": post.channel_id
+                        })
+                for p in vis_ids.get("phone_numbers", []):
+                    if p not in extracted["phones"]:
+                        extracted["phones"].append(p)
+                        extracted["all_flat"].append({
+                            "value": p,
+                            "type": "Phone (OCR)",
+                            "source": post.channel_id
+                        })
+                for h in vis_ids.get("telegram_handles", []):
+                    if h not in extracted["usernames"]:
+                        extracted["usernames"].append(h)
+                        extracted["all_flat"].append({
+                            "value": f"@{h}" if not h.startswith("@") else h,
+                            "type": "Username (OCR)",
+                            "source": post.channel_id
+                        })
+            except Exception as e:
+                log.warning("Visual Forensics failed for %s: %s", post.media_path, e)
+
+        # Audio Forensics for video/audio reels and voice notes
+        audio_data = None
+        has_audio_evasion = False
+        audio_transcript = ""
+        audio_language = "none"
+
+        if post.media_path and Path(str(post.media_path)).exists():
+            med_suffix = Path(str(post.media_path)).suffix.lower()
+            if med_suffix in {".mp4", ".mov", ".ogg", ".mp3", ".wav", ".m4a"}:
+                try:
+                    from audio_forensics import transcribe_media_audio
+                    audio_data = transcribe_media_audio(str(post.media_path))
+                    audio_transcript = audio_data.get("transcript", "")
+                    audio_language = audio_data.get("language", "none")
+                    aud_ids = audio_data.get("identifiers", {})
+
+                    aud_upis = set(u.lower() for u in aud_ids.get("upi_ids", []))
+                    aud_phones = set(aud_ids.get("phone_numbers", []))
+                    aud_handles = set(h.lower().lstrip('@') for h in aud_ids.get("telegram_handles", []))
+
+                    new_aud_upis = aud_upis - caption_upis
+                    new_aud_phones = aud_phones - caption_phones
+                    new_aud_handles = aud_handles - caption_handles
+
+                    if new_aud_upis or new_aud_phones or new_aud_handles:
+                        has_audio_evasion = True
+                        tags.append("SPOKEN_AUDIO_EVASION")
+
+                    if audio_transcript:
+                        post.normalized_text = f"{post.normalized_text} [Audio]: {audio_transcript}".strip()
+
+                    for u in aud_ids.get("upi_ids", []):
+                        if u not in extracted["upis"]:
+                            extracted["upis"].append(u)
+                            extracted["all_flat"].append({
+                                "value": u,
+                                "type": "UPI (Spoken Audio)",
+                                "source": post.channel_id
+                            })
+                    for p in aud_ids.get("phone_numbers", []):
+                        if p not in extracted["phones"]:
+                            extracted["phones"].append(p)
+                            extracted["all_flat"].append({
+                                "value": p,
+                                "type": "Phone (Spoken Audio)",
+                                "source": post.channel_id
+                            })
+                    for h in aud_ids.get("telegram_handles", []):
+                        if h not in extracted["usernames"]:
+                            extracted["usernames"].append(h)
+                            extracted["all_flat"].append({
+                                "value": f"@{h}" if not h.startswith("@") else h,
+                                "type": "Username (Spoken Audio)",
+                                "source": post.channel_id
+                            })
+                except Exception as e:
+                    log.warning("Audio Forensics failed for %s: %s", post.media_path, e)
+
+        # Geospatial Location Extraction
+        try:
+            from geo_mapper import extract_locations
+            extracted_locs = extract_locations(post.normalized_text)
+        except Exception:
+            extracted_locs = []
+
         score_res = self.scorer.score(post.normalized_text, identifiers=extracted)
         post.category = score_res.primary_category or "Clean"
-        post.risk_level = score_res.risk_level
+        if has_hidden_qr or has_ocr_evasion or has_audio_evasion:
+            post.risk_level = "CRITICAL"
+            is_actionable = True
+        else:
+            post.risk_level = score_res.risk_level
+            is_actionable = score_res.is_actionable
         post.threat_score = score_res.total_score
 
         # 1. Idempotent Post Insertion
@@ -83,19 +226,20 @@ class IngestionWorker:
 
         # 3. Hash Chained Evidence
         ev_block = build_chained_evidence_block(
-            self.db, post.post_uid, post.channel_id, post.message_id, post.timestamp_utc, post.raw_text
+            self.db, post.post_uid, post.channel_id, post.message_id, post.timestamp_utc, post.raw_text,
+            visual_forensics=visual_data, tags=tags, audio_forensics=audio_data, locations=extracted_locs
         )
         self.db.record_evidence_block(ev_block)
 
         # 4. Create Alert if Actionable
-        if score_res.is_actionable:
+        if is_actionable:
             alert = AlertRecord(
                 alert_id=f"ALT-{ev_block.current_hash[:10].upper()}",
                 post_uid=post.post_uid,
                 category=post.category,
                 risk_level=post.risk_level,
                 threat_score=post.threat_score,
-                matched_terms=score_res.matched_terms,
+                matched_terms=score_res.matched_terms + tags,
                 status="new"
             )
             self.db.create_alert(alert)

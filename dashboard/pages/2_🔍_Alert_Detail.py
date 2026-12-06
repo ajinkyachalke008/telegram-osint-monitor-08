@@ -134,6 +134,74 @@ with col_left:
     st.markdown("#### Message Content")
     st.text_area("Content", alert.get("raw_text") or "", height=120, disabled=True, label_visibility="collapsed")
 
+    # Multilingual Forensic Intelligence & Script Analysis
+    from core.multilingual import normalize_multilingual, LanguageTag
+    from addons.scorer import RuleScorer
+    
+    raw_content = alert.get("raw_text") or ""
+    multi_res = normalize_multilingual(raw_content)
+    scorer = RuleScorer()
+    score_res = scorer.score(multi_res.normalized_text)
+
+    st.markdown("#### 🌐 Multilingual Forensic Intelligence & Script Analysis")
+    lang_code = multi_res.language.value if hasattr(multi_res.language, "value") else str(multi_res.language)
+    if lang_code in ("HI-LATN", "HI_LATN"):
+        lang_disp = "Hinglish (Romanised Hindi)"
+    elif lang_code == "HI":
+        lang_disp = "Hindi (Devanagari)"
+    elif lang_code == "EN":
+        lang_disp = "English"
+    else:
+        lang_disp = "Mixed / Code-Switching"
+
+    if isinstance(multi_res.detected_scripts, dict):
+        scripts_disp = ", ".join(f"{k.upper()}: {v:.1%}" for k, v in multi_res.detected_scripts.items() if v > 0)
+    elif isinstance(multi_res.detected_scripts, list):
+        scripts_disp = ", ".join(multi_res.detected_scripts)
+    else:
+        scripts_disp = "LATIN: 100.0%"
+    if not scripts_disp:
+        scripts_disp = "LATIN: 100.0%"
+
+    adv_type = getattr(score_res, "advisory_context_type", None)
+    if adv_type == "institutional_advisory":
+        adv_badge = "🛡️ Confirmed Institutional Advisory (Score Suppressed)"
+        badge_color = "#10B981"
+    elif adv_type == "mixed_solicitation":
+        adv_badge = "⚠️ Advisory Quoted with Trade Solicitation (Not Suppressed)"
+        badge_color = "#EF4444"
+    elif getattr(multi_res, "is_awareness_or_negation", False):
+        adv_badge = "🛡️ Public Advisory / Warning Detected"
+        badge_color = "#10B981"
+    else:
+        adv_badge = "Active Broadcast Ad"
+        badge_color = "#F59E0B"
+
+    norm_str = ", ".join(multi_res.applied_normalizations) if multi_res.applied_normalizations else "None (Raw text matches canonical form)"
+
+    st.markdown(f"""
+    <div class="intel-card" style="padding:12px 16px; margin-bottom:12px; background:rgba(15, 23, 42, 0.6); border:1px solid #1E293B;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:12px;">
+            <div><span style="color:#64748B;">Detected Language:</span><br><b style="color:#38BDF8;">[{lang_code}] {lang_disp}</b></div>
+            <div><span style="color:#64748B;">Script Families:</span><br><code style="color:#F1F5F9;">{scripts_disp}</code></div>
+            <div><span style="color:#64748B;">Context Nature:</span><br><span style="color:{badge_color}; font-weight:700;">{adv_badge}</span></div>
+            <div><span style="color:#64748B;">Normalizations Applied:</span><br><span style="color:#A78BFA;">{norm_str}</span></div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if score_res.matched_terms:
+        with st.expander(f"📖 Lexicon Matches & Canonical Concepts ({len(score_res.matched_terms)} hits)", expanded=False):
+            m_terms_df = pd.DataFrame([{
+                "Surface Term": t["term"],
+                "Category": t["category_label"],
+                "Lexicon Section": t["section"],
+                "Canonical Concept": t.get("canonical_concept", t["term"]),
+                "Weight": t["weight"],
+                "Context Only": "Yes (Zero Score)" if t.get("is_context_only") else "No"
+            } for t in score_res.matched_terms])
+            st.dataframe(m_terms_df, use_container_width=True, hide_index=True)
+
     # Extracted Forensic Identifiers Registry
     st.markdown("#### 🔍 Extracted Forensic Identifiers")
     post_idents = db.get_post_identifiers(alert["post_uid"])
@@ -144,7 +212,11 @@ with col_left:
             ival = i.get("normalized_value", i.get("raw_value", ""))
             
             # Formulate validation badge
-            if itype == "UPI":
+            if "QR" in itype:
+                badge = "Decoded Visual QR Payment"
+            elif "OCR" in itype:
+                badge = "Visual OCR Evasion Extraction"
+            elif itype == "UPI":
                 badge = "Verified NPCI Handle"
             elif itype == "Phone":
                 badge = "Indian +91 Telecom Format"
@@ -164,6 +236,56 @@ with col_left:
         st.dataframe(pd.DataFrame(ident_rows), use_container_width=True, hide_index=True)
     else:
         st.info("No specific payment or communication identifiers extracted from this post text.")
+
+    # Visual Payment & Image Forensics (QR + OCR)
+    media_path = alert.get("media_path") or alert.get("image_path")
+    vf_data = None
+    if media_path and Path(str(media_path)).exists():
+        try:
+            from visual_forensics import analyze_image
+            vf_data = analyze_image(str(media_path))
+        except Exception:
+            pass
+
+    st.markdown("#### 📸 Visual Payment & Image Forensics (QR + OCR)")
+    if vf_data and (vf_data.get("qr_codes") or vf_data.get("ocr_text") or vf_data.get("identifiers", {}).get("upi_ids")):
+        qrs = vf_data.get("qr_codes", [])
+        ocr_text = vf_data.get("ocr_text", "")
+        vis_ids = vf_data.get("identifiers", {})
+
+        st.markdown(f"""
+        <div class="intel-card" style="padding:12px 16px; margin-bottom:12px; background:rgba(245, 158, 11, 0.08); border:1px solid rgba(245, 158, 11, 0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <b style="color:#FBBF24; font-size:13px;">📸 Visual Evidence Seizure Dossier</b>
+                <span class="badge-pill" style="background:#F59E0B; color:#000; font-weight:700;">VISUAL FORENSICS VERIFIED</span>
+            </div>
+            <div style="font-size:12px; color:#E2E8F0; line-height:1.6;">
+                <b>Decoded QR Codes:</b> {len(qrs)} detected<br>
+                <b>OCR Extracted Text Characters:</b> {len(ocr_text)} chars<br>
+                <b>Visual UPI Identifiers:</b> {', '.join(vis_ids.get('upi_ids', [])) or 'None'}<br>
+                <b>Visual Phone Numbers:</b> {', '.join(vis_ids.get('phone_numbers', [])) or 'None'}<br>
+                <b>Visual Telegram Handles:</b> {', '.join(vis_ids.get('telegram_handles', [])) or 'None'}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if qrs:
+            for idx, q in enumerate(qrs, 1):
+                upi_d = q.get("upi_details", {})
+                pa = upi_d.get("upi_id", "N/A")
+                pn = upi_d.get("payee_name", "N/A")
+                st.markdown(f"""
+                <div style="padding:10px 14px; background:rgba(0,0,0,0.3); border-left:3px solid #F59E0B; margin-bottom:8px; border-radius:4px;">
+                    <span style="color:#FBBF24; font-weight:700;">Decoded UPI QR #{idx}:</span> <code style="color:#FFF;">{pa}</code> (Payee: <b>{pn}</b>)<br>
+                    <span style="font-size:11px; color:#64748B; font-family:monospace;">Raw URI: {html.escape(q.get('payload', ''))}</span>
+                </div>
+                """, unsafe_allow_html=True)
+
+        if ocr_text:
+            with st.expander("📸 Decoded OCR Image Text Preview", expanded=False):
+                st.code(ocr_text, language="text")
+    else:
+        st.info("No visual image attachments or QR payment codes linked to this post record.")
 
     # Financial Signal Extraction (R3)
     fin_res = fin_detector.detect(alert.get("raw_text") or "")
@@ -309,7 +431,7 @@ with col_right:
             chain_head_hash=chain_head_hash,
         )
 
-        dcol1, dcol2 = st.columns([1, 1])
+        dcol1, dcol2, dcol3 = st.columns([1, 1, 1])
         with dcol1:
             st.download_button(
                 label="📥 Export Section 63 BSA PDF",
@@ -320,6 +442,26 @@ with col_right:
                 help="Evidence package to support a Section 63 BSA certificate. Not legal advice."
             )
         with dcol2:
+            from dossier_generator import generate_case_dossier
+            try:
+                # Augment alert with identifiers if missing in dict
+                dossier_alert = dict(alert)
+                if not dossier_alert.get("identifiers"):
+                    dossier_alert["identifiers"] = idents
+                dossier_pdf_path = generate_case_dossier(dossier_alert)
+                with open(dossier_pdf_path, "rb") as f_doss:
+                    dossier_bytes = f_doss.read()
+                st.download_button(
+                    label="📑 Export Bank Freeze Dossier (PDF)",
+                    data=dossier_bytes,
+                    file_name=f"{alert['alert_id']}_Forensic_Freeze_Dossier.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    help="2-Page Forensic Case Dossier & Statutory Bank Freeze Notice (Sec 94 BNSS & Sec 63 BSA 2023)."
+                )
+            except Exception as e_doss:
+                st.caption(f"Freeze dossier unavailable: {e_doss}")
+        with dcol3:
             # Export JSON-LD Forensic Seal Dossier
             seal_dossier = {
                 "alert_id": alert["alert_id"],

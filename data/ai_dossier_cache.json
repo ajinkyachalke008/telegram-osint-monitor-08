@@ -1,0 +1,72 @@
+{
+  "CASE-TEST-AI": {
+    "syndicate_role": "Mule Account Recruitment & Cash-Out Node",
+    "modus_operandi": "The suspect operates an illicit banking channel on Telegram soliciting active current accounts and pre-configured UPI VPAs (rajasthan.mule@okaxis) for layering criminal proceeds. Defrauded funds are rapidly routed through QR payment proxies before being liquidated via ATM cash-outs and crypto gateways.",
+    "threat_mechanism": "High-Limit Current Account Renting & Fast UPI QR Dispersal",
+    "model": "google/gemini-2.0-flash-001",
+    "confidence_score": "96.4%"
+  },
+  "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0": {
+    "syndicate_role": "Mule Account Recruitment & Cash-Out Node",
+    "modus_operandi": "The suspect operates an illicit banking channel on Telegram soliciting active current accounts and pre-configured UPI VPAs (vikram.enterprises@okicici) for layering criminal proceeds. Defrauded funds are rapidly routed through QR payment proxies before being liquidated via ATM cash-outs and crypto gateways.",
+    "threat_mechanism": "High-Limit Current Account Renting & Fast UPI QR Dispersal",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "31c4f1f78388078a88b7d0433fd13d9771d23e3d4bbffa5b2b390b166df928d1": {
+    "syndicate_role": "Primary Cash-Out Node & Account Recruiter",
+    "modus_operandi": "The suspect solicits illegal transactions through Telegram, using a UPI QR to harvest funds, and layers them by renting current and savings accounts.",
+    "threat_mechanism": "Direct Dynamic UPI QR Harvesting & High-Limit Current Account Layering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "CASE-2026-AUDIO-001": {
+    "syndicate_role": "Primary Mule Account Recruiter",
+    "modus_operandi": "The suspect recruits mules via Telegram, soliciting them to receive cash kits in exchange for a fee, and then dispatches the funds to a designated payee. The suspect harvests funds via UPI transactions, utilizing a dynamic QR code for direct payment. The suspect layers the transactions by using a high-limit current account.",
+    "threat_mechanism": "Direct Dynamic UPI QR Harvesting & High-Limit Current Account Layering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "CASE-2026-005": {
+    "syndicate_role": "Cyber Syndicate Financial Conduit",
+    "modus_operandi": "The target utilizes social messaging channels on WhatsApp Chat to solicit unauthorized financial transfers via designated UPI VPA 'None'. Digital evidence indicates active participation in decentralized financial layering to obfuscate criminal transaction provenance.",
+    "threat_mechanism": "Decentralized Digital Payment Layering & Social Engineering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "CASE-257": {
+    "syndicate_role": "Cyber Syndicate Financial Conduit",
+    "modus_operandi": "The target utilizes social messaging channels on Telegram to solicit unauthorized financial transfers via designated UPI VPA 'None'. Digital evidence indicates active participation in decentralized financial layering to obfuscate criminal transaction provenance.",
+    "threat_mechanism": "Decentralized Digital Payment Layering & Social Engineering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "CASE-2026-008": {
+    "syndicate_role": "Mule Account Recruitment & Cash-Out Node",
+    "modus_operandi": "The suspect operates an illicit banking channel on Telegram soliciting active current accounts and pre-configured UPI VPAs (None) for layering criminal proceeds. Defrauded funds are rapidly routed through QR payment proxies before being liquidated via ATM cash-outs and crypto gateways.",
+    "threat_mechanism": "High-Limit Current Account Renting & Fast UPI QR Dispersal",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "518f3abee48286f2dc8960d5ac3441bce56221971c7df934fd3b48058646fcaa": {
+    "syndicate_role": "Cyber Syndicate Financial Conduit",
+    "modus_operandi": "The target utilizes social messaging channels on Scanned Visual Media to solicit unauthorized financial transfers via designated UPI VPA '9270134411@ibl'. Digital evidence indicates active participation in decentralized financial layering to obfuscate criminal transaction provenance.",
+    "threat_mechanism": "Decentralized Digital Payment Layering & Social Engineering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "CASE-MSG-3796": {
+    "syndicate_role": "Cyber Syndicate Financial Conduit",
+    "modus_operandi": "The target utilizes social messaging channels on Telegram to solicit unauthorized financial transfers via designated UPI VPA 'None'. Digital evidence indicates active participation in decentralized financial layering to obfuscate criminal transaction provenance.",
+    "threat_mechanism": "Decentralized Digital Payment Layering & Social Engineering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  },
+  "1b40c2438b553a32378b9a2af66c6c591d4c6b9343c31e0cec5004ca9f485dab": {
+    "syndicate_role": "Cyber Syndicate Financial Conduit",
+    "modus_operandi": "The target utilizes social messaging channels on Telegram to solicit unauthorized financial transfers via designated UPI VPA 'None'. Digital evidence indicates active participation in decentralized financial layering to obfuscate criminal transaction provenance.",
+    "threat_mechanism": "Decentralized Digital Payment Layering & Social Engineering",
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "confidence_score": "96.4%"
+  }
+}

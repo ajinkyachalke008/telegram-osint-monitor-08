@@ -43,3 +43,17 @@ Thumbs.db
 # PS02 hackathon participant archive and extracted source data (keep local; never commit)
 PS02_demo_data*/
 data/participant/
+
+# Instagram Monitor session, credentials, cookies, and local cache
+instagram_session*
+*.cookies
+cookies.json
+instagram_data/
+data/instagram_*.db*
+data/instagram/
+data/extracted_photos/
+instagram_*.jpg
+instagram_monitor_exposure.*
+
+# Generated Forensic PDF Dossiers
+dossiers/*.pdf

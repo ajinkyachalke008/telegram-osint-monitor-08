@@ -84,8 +84,12 @@ def build_evidence_record(
     media_path: Optional[Union[str, Path]] = None,
     category: Optional[str] = None,
     risk_level: Optional[str] = None,
+    visual_forensics: Optional[Dict[str, Any]] = None,
+    tags: Optional[List[str]] = None,
+    audio_forensics: Optional[Dict[str, Any]] = None,
+    locations: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Construct a single-block evidence dictionary (backward compatible)."""
+    """Construct a single-block evidence dictionary (backward compatible with visual, audio, and geo forensics support)."""
     ts_utc = normalize_utc_timestamp(timestamp)
     norm_channel = str(channel).strip()
     norm_msg_id = int(message_id) if str(message_id).isdigit() else str(message_id)
@@ -97,6 +101,35 @@ def build_evidence_record(
         "text": norm_text,
         "timestamp_utc": ts_utc,
     }
+
+    # Bind visual forensics into canonical payload if present
+    if visual_forensics:
+        qr_list = visual_forensics.get("qr_codes", [])
+        primary_qr = qr_list[0] if qr_list else {}
+        qr_payload = primary_qr.get("payload", "")
+        upi_details = primary_qr.get("upi_details", {})
+        payee_name = upi_details.get("payee_name", "")
+        ocr_text = visual_forensics.get("ocr_text", "")
+        ocr_snippet = ocr_text[:200] if ocr_text else ""
+
+        core_tuple["visual_evidence"] = {
+            "ocr_snippet": ocr_snippet,
+            "payee_name": payee_name,
+            "qr_payload": qr_payload,
+        }
+
+    # Bind audio forensics if present
+    if audio_forensics:
+        core_tuple["audio_evidence"] = {
+            "transcript_snippet": (audio_forensics.get("transcript", "") or "")[:200],
+            "language": audio_forensics.get("language", "unknown"),
+            "duration_sec": audio_forensics.get("duration_sec", 0.0)
+        }
+
+    # Bind extracted locations if present
+    if locations:
+        core_tuple["locations"] = [loc.get("display") or loc.get("name") for loc in locations if isinstance(loc, dict)]
+
     canonical_str = canonical_json(core_tuple)
     evidence_hash = compute_sha256(canonical_str)
     media_hash = hash_media_file(media_path)
@@ -109,12 +142,14 @@ def build_evidence_record(
         "media": {
             "path": str(media_path) if media_path else None,
             "sha256": media_hash,
+            "visual_forensics": visual_forensics,
         },
         "analysis": {
             "category": category,
             "risk_level": risk_level,
             "matched_terms": matched_terms or [],
             "extracted_identifiers": extracted_identifiers or {},
+            "tags": tags or [],
         },
         "captured_at_utc": now_utc_iso(),
     }
@@ -127,7 +162,11 @@ def build_chained_evidence_block(
     channel: str,
     message_id: Union[int, str],
     timestamp: Union[str, datetime],
-    text: str
+    text: str,
+    visual_forensics: Optional[Dict[str, Any]] = None,
+    tags: Optional[List[str]] = None,
+    audio_forensics: Optional[Dict[str, Any]] = None,
+    locations: Optional[List[Dict[str, Any]]] = None,
 ) -> EvidenceBlock:
     """
     Construct a new EvidenceBlock chained cryptographically to the prior block:
@@ -141,6 +180,32 @@ def build_chained_evidence_block(
         "text": text or "",
         "timestamp_utc": ts_utc,
     }
+
+    if visual_forensics:
+        qr_list = visual_forensics.get("qr_codes", [])
+        primary_qr = qr_list[0] if qr_list else {}
+        qr_payload = primary_qr.get("payload", "")
+        upi_details = primary_qr.get("upi_details", {})
+        payee_name = upi_details.get("payee_name", "")
+        ocr_text = visual_forensics.get("ocr_text", "")
+        ocr_snippet = ocr_text[:200] if ocr_text else ""
+
+        core_tuple["visual_evidence"] = {
+            "ocr_snippet": ocr_snippet,
+            "payee_name": payee_name,
+            "qr_payload": qr_payload,
+        }
+
+    if audio_forensics:
+        core_tuple["audio_evidence"] = {
+            "transcript_snippet": (audio_forensics.get("transcript", "") or "")[:200],
+            "language": audio_forensics.get("language", "unknown"),
+            "duration_sec": audio_forensics.get("duration_sec", 0.0)
+        }
+
+    if locations:
+        core_tuple["locations"] = [loc.get("display") or loc.get("name") for loc in locations if isinstance(loc, dict)]
+
     canonical_str = canonical_json(core_tuple)
 
     # Fetch latest block from database

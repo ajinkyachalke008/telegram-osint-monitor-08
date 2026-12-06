@@ -24,13 +24,14 @@ PAGES = [
     ("Page 8: Responsible Use & Audit", "dashboard/pages/8_⚖️_Responsible_Use_and_Audit.py"),
     ("Page 9: Channel Discovery", "dashboard/pages/9_🔭_Channel_Discovery.py"),
     ("Page 10: PS02 Dataset Insights", "dashboard/pages/10_📊_PS02_Dataset_Insights.py"),
+    ("Page 11: Instagram Intelligence", "dashboard/pages/11_📸_Instagram_Intelligence.py"),
 ]
 
 results = []
 all_ok = True
 
 print("=" * 80)
-print(" 🔬 STABILITY & INTERACTION VERIFICATION — ALL 11 DASHBOARD PAGES")
+print(" 🔬 STABILITY & INTERACTION VERIFICATION — ALL 12 DASHBOARD PAGES")
 print("=" * 80)
 
 for name, rel_path in PAGES:

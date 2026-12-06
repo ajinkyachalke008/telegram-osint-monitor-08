@@ -1,0 +1,3 @@
+[submodule "integrations/instagram_monitor"]
+	path = integrations/instagram_monitor
+	url = https://github.com/misiektoja/instagram_monitor.git
